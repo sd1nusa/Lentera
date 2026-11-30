@@ -146,7 +146,7 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Guru</label>
                     <div class="relative">
-                        <input type="email" id="login-email" required autocomplete="username" placeholder="nama@email.com" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl pl-10 pr-4 py-3 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="email" id="login-email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="nama@email.com" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl pl-10 pr-4 py-3 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-slate-400"></i>
                     </div>
                 </div>
@@ -171,7 +171,7 @@
             <form id="form-daftar-guru" onsubmit="handleDaftarGuru(event)" class="space-y-3.5 hidden">
                 <p class="text-[11px] text-slate-500 text-center">Akun baru akan aktif setelah disetujui oleh Admin sekolah.</p>
                 <input type="text" id="daftar-nama" required placeholder="Nama lengkap (dengan gelar)" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                <input type="email" id="daftar-email" required autocomplete="username" placeholder="Email aktif" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <input type="email" id="daftar-email" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Email aktif" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <input type="password" id="daftar-password" required minlength="8" autocomplete="new-password" placeholder="Kata sandi (minimal 8 karakter)" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl px-4 py-3 text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-3 rounded-xl shadow-lg shadow-indigo-600/30 transition">Buat Akun</button>
                 <button type="button" onclick="toggleDaftar(false)" class="w-full text-[11px] text-slate-500 hover:text-indigo-600 font-semibold">&larr; Kembali ke halaman masuk</button>
@@ -4452,6 +4452,29 @@ function pnKolApply() {
 </script>
 
 <script>
+/* ===== ADMIN: GANTI PASSWORD GURU ===== */
+function pwBuat() { const c = 'abcdefghjkmnpqrstuvwxyz23456789', a = new Uint32Array(8); crypto.getRandomValues(a); return Array.from(a, (x) => c[x % c.length]).join(''); }
+function openModalPassword(id) {
+    const u = (adminProfiles || []).find((x) => x.id === id); if (!u) return;
+    mdOpen('modal-password', `<h3 class="font-bold text-slate-800">Ganti Password Guru</h3>
+        <p class="text-xs text-slate-600"><b>${pnEsc(u.nama || '(tanpa nama)')}</b><br>${pnEsc(u.email || '')}</p>
+        <label class="block text-xs font-semibold text-slate-600">Password baru (minimal 6 karakter)<div class="flex gap-2 mt-1"><input id="pw-baru" type="text" autocomplete="off" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 text-sm rounded-xl px-3 py-2.5 font-mono"><button type="button" onclick="document.getElementById('pw-baru').value=pwBuat()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 whitespace-nowrap">Buat otomatis</button></div></label>
+        <p class="text-[11px] text-slate-500">Catat dan sampaikan password ini kepada guru. Guru bisa mengubahnya sendiri di menu Pengaturan setelah masuk. Jika guru sedang masuk di perangkat lain, ia akan diminta masuk ulang.</p>` + mdBtns('modal-password', `prosesPassword('${u.id}')`, 'Simpan Password'));
+}
+async function prosesPassword(id) {
+    const pw = document.getElementById('pw-baru').value.trim();
+    if (pw.length < 6) return alert('Password minimal 6 karakter.');
+    const u = (adminProfiles || []).find((x) => x.id === id) || {}, nama = u.nama || u.email || 'pengguna ini';
+    if (!confirm(`Ganti password ${nama}?`)) return;
+    const { error } = await sb.rpc('admin_set_password', { p_user: id, p_password: pw });
+    if (error) { const m = String(error.message || error); return alert('Gagal mengganti password: ' + (/does not exist|schema cache|Could not find/i.test(m) ? 'fungsi belum terpasang. Jalankan update_v12_ganti_password.sql di Supabase.' : m)); }
+    mdClose('modal-password');
+    let salin = ''; try { await navigator.clipboard.writeText(pw); salin = ' (sudah disalin ke clipboard)'; } catch (e) { /* abaikan */ }
+    alert(`Password ${nama} berhasil diganti.\n\nPassword baru: ${pw}${salin}\n\nSampaikan kepada guru yang bersangkutan.`);
+}
+</script>
+
+<script>
     /* ==========================================================================
        LENTERA KELAS — LAPISAN SUPABASE (login, peran, penyimpanan data)
        Antarmuka lama tetap memakai objek `db`; lapisan ini memuat & menyimpannya
@@ -4862,7 +4885,12 @@ function pnKolApply() {
         e.preventDefault(); notice('');
         if (!sb) return notice('Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di index.html.', 'warn');
         const btn = $('btn-login-guru'); btn.disabled = true;
-        const { error } = await sb.auth.signInWithPassword({ email: val('login-email'), password: $('login-password-guru').value });
+        // Email dicoba dalam huruf kecil dulu (HP sering mengawali dengan huruf besar); bila ditolak, coba persis seperti yang diketik
+        const emailAsli = val('login-email'), pass = $('login-password-guru').value;
+        let { error } = await sb.auth.signInWithPassword({ email: emailAsli.toLowerCase(), password: pass });
+        if (error && /invalid login credentials/i.test(error.message) && emailAsli !== emailAsli.toLowerCase()) {
+            ({ error } = await sb.auth.signInWithPassword({ email: emailAsli, password: pass }));
+        }
         btn.disabled = false;
         if (error) {
             console.error('Login gagal:', error);
@@ -4877,7 +4905,7 @@ function pnKolApply() {
     async function handleDaftarGuru(e) {
         e.preventDefault(); notice('');
         if (!sb) return notice('Supabase belum dikonfigurasi.', 'warn');
-        const { data, error } = await sb.auth.signUp({ email: val('daftar-email'), password: $('daftar-password').value, options: { data: { nama: val('daftar-nama') } } });
+        const { data, error } = await sb.auth.signUp({ email: val('daftar-email').toLowerCase(), password: $('daftar-password').value, options: { data: { nama: val('daftar-nama') } } });
         if (error) return notice('Gagal mendaftar: ' + error.message, 'err');
         toggleDaftar(false);
         if (data.session) { await enterStaff(); return; }
@@ -5214,7 +5242,7 @@ function pnKolApply() {
         $('tbody-kelola-user').innerHTML = adminProfiles.map((u) => {
             const nAkses = adminAkses.filter((x) => x.profile_id === u.id).length;
             return `<tr class="${u.role === 'pending' ? 'bg-amber-50/60' : ''}">
-                <td class="p-3"><p class="font-semibold text-slate-700">${esc(u.nama || '(tanpa nama)')}</p><p class="text-[11px] text-slate-400">${esc(u.email || '')}</p></td>
+                <td class="p-3"><p class="font-semibold text-slate-700">${esc(u.nama || '(tanpa nama)')}</p><p class="text-[11px] text-slate-400">${esc(u.email || '')}</p><button onclick="openModalPassword('${u.id}')" class="mt-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800"><i class="fa-solid fa-key mr-1"></i>Ganti password</button></td>
                 <td class="p-3"><select class="${selCls}" onchange="adminSetRole('${u.id}', this.value)">${roleOpts(u.role)}</select></td>
                 <td class="p-3">${(u.role === 'guru_kelas' || u.role === 'admin') ? `<select class="${selCls}" onchange="adminSetKelas('${u.id}', this.value)">${kelasOpts(u.kelas_id)}</select>${u.kelas_id && !adminKelas.some((x) => x.id === u.kelas_id) ? '<span class="block text-[10px] text-amber-600 mt-1">Kelas tahun lalu — tetapkan ulang</span>' : ''}` : (u.role === 'guru_mapel' ? adminMapelSel(u) : '<span class="text-slate-300">—</span>')}</td>
                 <td class="p-3">${u.role === 'guru_mapel' ? `<button onclick="openModalAkses('${u.id}')" class="text-indigo-600 font-bold text-xs hover:underline">Atur akses (${nAkses} kelas)</button>` : '<span class="text-slate-300">—</span>'}</td></tr>`;
