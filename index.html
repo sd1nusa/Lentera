@@ -104,6 +104,7 @@
     #print-area { --pf: 11pt; }
     #print-area[data-doc="presensi"] { --pf: 8.5pt; }
     #print-area[data-doc="leger"] { --pf: 9.5pt; }
+    #print-area[data-doc="presensi-pertemuan"] { --pf: 9.5pt; }
     #print-area table, #print-area th, #print-area td, #print-area p, #print-area li { font-size: var(--pf) !important; line-height: 1.3; }
     #print-area h2 { font-size: 16pt !important; } #print-area h3 { font-size: 13pt !important; } #print-area h4 { font-size: 10.5pt !important; }
     #print-area p[class*="text-[10px]"] { font-size: 8.5pt !important; }
@@ -382,6 +383,7 @@
                 <div id="bar-periode" class="hidden mb-4 flex flex-wrap items-center gap-2">
                     <select id="select-periode" onchange="changePeriode(this.value)" title="Tahun ajaran & semester" class="hidden max-w-full bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
                     <select id="select-kelas-aktif" onchange="changeKelasAktif(this.value)" title="Pilih kelas" class="hidden max-w-full bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    <select id="select-tampilan" onchange="gantiTampilan(this.value)" title="Lihat sebagai" class="hidden max-w-full bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
                 </div>
                 <div id="banner-periode" class="hidden mb-4 p-3 sm:p-4 rounded-2xl text-xs sm:text-sm font-semibold border flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
                 <section id="tab-dashboard" class="tab-content space-y-4 sm:space-y-6">
@@ -2880,7 +2882,7 @@ function renderPerilaku() {
                     <td class="p-3 sm:p-4 text-slate-700 min-w-[200px]">${p.kejadian}</td>
                     <td class="p-3 sm:p-4 text-slate-700 min-w-[200px]">${p.tindakan}</td>
                     <td class="p-3 sm:p-4 text-center whitespace-nowrap">
-                        <button onclick="deletePerilaku(${p.id})" class="text-rose-600 hover:text-rose-900"><i class="fa-solid fa-trash"></i></button>
+                        ${(!p.mapelKey || currentRole === 'guru_mapel' || (me && me.realRole)) ? `<button onclick="deletePerilaku(${p.id})" class="text-rose-600 hover:text-rose-900"><i class="fa-solid fa-trash"></i></button>` : '<span class="text-[10px] text-slate-400" title="Dibuat oleh guru mapel">guru mapel</span>'}
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -3256,6 +3258,7 @@ function renderPerilaku() {
         }
 
         function renderCetak(docType) {
+            if (docType === 'presensi' && currentRole === 'guru_mapel') docType = 'presensi-pertemuan';   // guru mapel: rekap per pertemuan, bukan kalender bulanan
             const flnum = document.getElementById('filter-lnum-cetak'); if (flnum) flnum.classList.toggle('hidden', docType !== 'lnum');
             if (docType === 'lnum') lnCetakInit();
             const printArea = document.getElementById('print-area');
@@ -3263,7 +3266,7 @@ function renderPerilaku() {
             const filterAgenda = document.getElementById('filter-agenda-bulan');
             const filterFleksibel = document.getElementById('filter-saran-cetak');
 
-            if (docType === 'presensi') {
+            if (docType === 'presensi') {   // (pemilih bulan hanya untuk wali kelas)
                 filterPresensi.classList.remove('hidden');
             } else {
                 filterPresensi.classList.add('hidden');
@@ -3614,6 +3617,8 @@ function renderPerilaku() {
                 bodyContent = currentRole === 'guru_mapel' ? pnCetakHtml() : rpCetakHtml();
             } else if (docType === 'leger') {
                 bodyContent = lgCetakHtml();
+            } else if (docType === 'presensi-pertemuan') {
+                bodyContent = gmPresensiHtml();
             } else if (docType === 'saran') {
                 let listSaran = db.saran || [];
                 let judulSub = "LAPORAN REKAPITULASI SARAN & MASUKAN ORANG TUA (SEMUA SISWA)";
@@ -3754,7 +3759,7 @@ function renderPerilaku() {
             if (docType === 'lnum') bodyContent = lnCetakBody();
             printArea.dataset.doc = docType;
             printArea.dataset.rapor = bodyContent.indexOf('<!--RAW-->') === 0 ? '1' : '';
-            document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger');
+            document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger' || docType === 'presensi-pertemuan');
             printArea.innerHTML = bodyContent.indexOf('<!--RAW-->') === 0 ? bodyContent : kopHeader + bodyContent + ttBlock;
         }
     </script>
@@ -3985,7 +3990,7 @@ function pnCetakHtml() {
 
 <script>
 /* ===== UNDUH DOKUMEN CETAK: Word, Excel, PDF ===== */
-const CETAK_NAMA = { presensi: 'Presensi-Bulanan', 'presensi-semester': 'Presensi-Semester', hafalan: 'Hafalan', perilaku: 'Jurnal-Sikap', perkembangan: 'Catatan-Perkembangan', lnum: 'Literasi-Numerasi', nilai: 'Rekap-Nilai-Akhir', agenda: 'Agenda-KBM', saran: 'Rekap-Saran', siswa: 'Data-Siswa' };
+const CETAK_NAMA = { presensi: 'Presensi-Bulanan', 'presensi-pertemuan': 'Presensi-Per-Pertemuan', 'presensi-semester': 'Presensi-Semester', hafalan: 'Hafalan', perilaku: 'Jurnal-Sikap', perkembangan: 'Catatan-Perkembangan', lnum: 'Literasi-Numerasi', nilai: 'Rekap-Nilai-Akhir', agenda: 'Agenda-KBM', saran: 'Rekap-Saran', siswa: 'Data-Siswa' };
 const cdTxt = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const cdLatin = (s) => cdTxt(s).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xFF]/g, '');
 const cdEsc = (s) => cdTxt(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -4475,6 +4480,58 @@ async function prosesPassword(id) {
 </script>
 
 <script>
+/* ===== REKAP PRESENSI PER PERTEMUAN (guru mapel) + LIHAT SEBAGAI GURU MAPEL (admin/kepsek) ===== */
+const BLN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function gmPresensiHtml() {
+    const c = db.config || {}, m = me && me.mapel, th = 'p-1 border border-slate-300 text-center';
+    const adaCatatan = (d) => db.siswa.some((s) => db.presensi[d] && db.presensi[d][s.id]);
+    const tgls = Object.keys(db.presensi || {}).filter((d) => !(db.libur && db.libur[d]) && adaCatatan(d)).sort();
+    const judul = `<div class="text-center mb-4"><h3 class="font-bold text-sm uppercase text-slate-800">REKAP PRESENSI PER PERTEMUAN${m ? ' — ' + pnEsc(pnMapelNama(m)).toUpperCase() : ''}</h3>
+        <p class="text-xs text-slate-600">Kelas: ${pnEsc(rpKelas(c.kelas))} | Semester: ${pnEsc(c.semester)} | Tahun Ajaran: ${pnEsc(c.ta)}</p></div>`;
+    if (!tgls.length) return judul + '<p class="text-center text-sm text-slate-500">Belum ada presensi yang diisi pada semester ini.</p>';
+    const bln = []; tgls.forEach((d) => { const k = d.slice(0, 7), last = bln[bln.length - 1]; if (last && last.k === k) last.n++; else bln.push({ k: k, n: 1 }); });
+    const warna = { S: 'bg-amber-100', I: 'bg-sky-100', A: 'bg-rose-100' };
+    const rows = db.siswa.map((s, i) => {
+        let hh = 0, ss = 0, ii = 0, aa = 0;
+        const sel = tgls.map((d) => {
+            const r = db.presensi[d] && db.presensi[d][s.id], st = r ? (r.status || 'H') : '';
+            if (st === 'H') hh++; else if (st === 'S') ss++; else if (st === 'I') ii++; else if (st === 'A') aa++;
+            return `<td class="${th} ${warna[st] || ''}">${st || '-'}</td>`;
+        }).join('');
+        return `<tr><td class="${th}">${i + 1}</td><td class="p-1 border border-slate-300 font-bold text-left whitespace-nowrap">${pnEsc(s.nama)}</td>${sel}<td class="${th} font-bold">${hh}</td><td class="${th}">${ss}</td><td class="${th}">${ii}</td><td class="${th}">${aa}</td><td class="${th} font-bold">${Math.round(hh / tgls.length * 100)}%</td></tr>`;
+    }).join('');
+    return judul + `<table class="w-full border-collapse border border-slate-300"><thead class="bg-indigo-900 text-white font-bold">
+        <tr><th rowspan="2" class="${th}">No</th><th rowspan="2" class="${th} text-left">Nama Siswa</th>${bln.map((b) => `<th colspan="${b.n}" class="${th}">${BLN_ID[Number(b.k.slice(5)) - 1]} ${b.k.slice(0, 4)}</th>`).join('')}<th colspan="4" class="${th}">Jumlah</th><th rowspan="2" class="${th}">%</th></tr>
+        <tr>${tgls.map((d) => `<th class="${th}">${Number(d.slice(8))}</th>`).join('')}<th class="${th}">H</th><th class="${th}">S</th><th class="${th}">I</th><th class="${th}">A</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="text-[10px] text-slate-500 mt-1">H = Hadir, S = Sakit, I = Izin, A = Alpa. Hanya tanggal pertemuan yang diisi yang ditampilkan (${tgls.length} pertemuan); libur akademik tidak dihitung. % = hadir ÷ jumlah pertemuan.</p>`;
+}
+
+/* Admin/Kepsek: lihat administrasi guru mapel (sebagai tampilan guru mapel untuk mapel yang dipilih) */
+function tampilanInit() {
+    const sel = document.getElementById('select-tampilan'); if (!sel) return;
+    const real = me && (me.realRole || me.role), tampil = !!me && ['admin', 'kepsek'].includes(real) && currentRole !== 'siswa';
+    sel.classList.toggle('hidden', !tampil); if (!tampil) return;
+    const cur = me.role === 'guru_mapel' ? me.mapel : '';
+    const daftar = PN_MAPEL.filter((x) => pnAllowed(x[0]) || x[0] === cur);
+    sel.innerHTML = `<option value="">Tampilan ${ROLE_LABEL[real]}</option><optgroup label="Lihat sebagai Guru Mapel">${daftar.map((x) => `<option value="${x[0]}">${x[1]}</option>`).join('')}</optgroup>`;
+    sel.value = cur || '';
+}
+async function gantiTampilan(val) {
+    if (!me || !['admin', 'kepsek'].includes(me.realRole || me.role)) return;
+    if (dirty) await runSync(false);
+    if (!me.realRole) { me.realRole = me.role; me.realMapel = me.mapel || null; }
+    me.role = val ? 'guru_mapel' : me.realRole; me.mapel = val ? val : me.realMapel; currentRole = me.role;
+    document.getElementById('role-badge-text').innerText = ROLE_LABEL[me.realRole] + (val ? ' • Guru ' + pnMapelNama(val) : '') + (me.realRole === 'kepsek' ? ' • Baca saja' : '');
+    buildMenuForRole();
+    lazyPill(true);
+    try { await loadKelasData(activeKelasId); } catch (err) { alert('Gagal memuat data: ' + (err.message || err)); }
+    lazyPill(false);
+    renderAll(); hideDeniedButtons(); tampilanInit();
+    switchTab(val ? 'presensi' : (activeKelasId || me.realRole === 'kepsek' ? 'ringkasan' : 'kelola'));
+}
+</script>
+
+<script>
     /* ==========================================================================
        LENTERA KELAS — LAPISAN SUPABASE (login, peran, penyimpanan data)
        Antarmuka lama tetap memakai objek `db`; lapisan ini memuat & menyimpannya
@@ -4488,11 +4545,11 @@ async function prosesPassword(id) {
     const LOGO_SEKOLAH = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAACtCAMAAAAuyqVTAAAAwFBMVEUErU8AAAD19PLRIigWDQzXoCmnLStlXjTzxRCYXTJWaEhbGxpOiUf5+fkeojXHcS9fpS1qamqioyzKoVPj0KFhYWKamZqcaUypxCiskU+pqao3bThoZmedq5zYpJWk0LU5Z0OLi40sLCyoOEbrylfOaWjNysowLDB6hIVEPUJmxUWafoOf00b/f/8/P38AAP8fah87RUR/H397gXx6gnp8h4dhwZGXZ2qFen+DfIG+vMWx18D/AADDe4fFuMU3PkDaBmomAAAAQHRSTlP/AP///P/+/v//8/7/Dv///wP///+kX////x37Yv////eVqf///0d0juv/1/8CBAEDsgN3kGL/F4tuQ/8B/zOXnUtFSAAAEHpJREFUeNrVnQljoroWx6NCYkKCCCourdN2OnP3fX13ee/7f6t3sgIaICD1zs20jlXEnyf/nHOyENHsLcp6JrZRxHby3hsU9CbQM8EiWT4Xb0L9BtBiNttpZjC2UH9/8tAgjWfAxXiBE/hfSkR84tDSsiDnBC+gYAzUWzG5sieG/m02OzLLLLET2R6n1giaVhkz8SCloXgptsaWbmRK7OmghUTeWTNjyjjB1tjRs5hNKBI0KTKo2UiDcIQQo45aer/JzI2man7aylYaBOkijW3cSLSVIlmvPxHo9QVyxaypnbW3v0yjEjQlsnF0lKNaaWA/IYUt/lloKeXjVhMbZIKahVPjtK1KxK3ivgl6XUc2jplwdFUIxYuaudnDjSpBE+qiBdmH/ftN2Og25FMNGbciI+X+mtg/34B9g6XFc5iVnbatuY24ERqLjcZa+b/bp6r1LRZXza9TJfU2ub4LtHyXXd1heDyGRvQ9RpoqGYU9GPoof7dBusDMrxL7UbHCPr65pUXNyn1SJpj2ijsalXCjccLAAQ6DLnBvm1wokTwMxEbDkJvCoKwNSvo43OlQrAtU2h6YcKMhzKKOjNsdBqiW6i4AhUJYAPb2OMDYaAhyUkMmHT6O28pX1dFhbeNKrEZCE6lwS6uA7ZB5n0O2ncRu/22srTUCyN9MB2262JUweG8YYTiEuYo3erhBzI5TQdvRF4vMAmIfD4W2CbdWtpjK0seZ+LyW4Ycga0vLF4REd14ZG9wIEhNAQxPc+jpS3YVK3UsvEnR0zdi7KSx9rI8YER7IjHSNQBAJqxgz3GCoxY3QRzUAqocywpGrZIkEv0APN0jfN5v9dRP0WjMPUsbIopUtqX+6TR7rys6B9XxLIZZ6dwt0TRuUI/TJUKNO/3xf5mBq1DdxIpnxnZgb1Osx0KJiJvdiNuEfqL/ookbtTzj/TDN0v+JsfWynRu1Dt8/31XODOumkbpfHzsTuW3wdI4SMpmat83mojxkPZ2ZypMAMGMg7T+OpxQDodcUcail1HGPkpEiNhQk1f+imzAJPRk32tG2hRv6g8pENZFa2VXjM3BpLAyk37E/BWiEme2qhRq3BexgzAzAOqMzamfCT/iSAbz6L/pnA1qgrSQrMhrVNqUJW0CeSAuzJPJWaKoDnuP5s6rGe7MlQP/uokc9BW+awQcWTbXJwrx3mZIRD5Q86oVDqhxB51JOkfuIn69SCPt9J2zshAS2SY5deoz5oUQuEPUHlhKSnYHSQL05PlW/p/qSsSkO+74YG5q9CA6E2m2xdp0FuOD2dTsw6nADq6yCDLvUcymyAyWlcrJQv6/MlLg25pEb+ZLSbOYWOaC2EtPdWO6FPpC/KtwV0dM286AveT08nGTF6rUy7W/KJuVA5kBp5O4TdCYeyUH+Y4L1u/mQq7NQ5soCvqCvob0OZjZx7p4ZYgM88yTMlrN9dN6hrlj6+WObOKjsp+5y65ajid1CGKHXGe4KMSUPWl9Dr2Uc79tWdQEvgvtjAqQym4LIC+g8mLQlKQ46Xlt7ZQRna6Q+UCvsSZKrVjIN6PaceL+RsXSkEmbFct/So621UA0x6WyDBOmshgSmXciLtZ2WO+qOhRmb8OYTZppj9HWrdKlhgAqNadof+FbWcvnvaOUsD/bPtp3RXJ6akP9GQ1Ul1ZCGLYOrOHKoa5ntQJkb1MIh7G1jACIh0rUTqWqs6LMGFZJX0dQpUc1QDwagxltvfP+lPNaRVCJhbSoQEd42fCAsYDpG9AqBGQ5gh60h7D1GTFvAe1FkoRCApCahA7fpAHschzKEzRBRgseuh4klGeypqgaYeM9cuAxtoNqE5mKVmCG7eTzlex+xMrZKy/mtKe0gfgrbK2eHJxvkdtEIlU0LreRmwMtpp6OkGGd20OHVTbZPN1hADfVSannAWiFb6sIsf+YTnlp1GJD1eoFsa0MrNEhZncjSZZwLoZyRTJdvWJzIHbpQJ58VkS5TjN2i2G98SORTPqWtFJhXM+8IboD+qiJiMbOGH1YpmF2/P30H588939dI8JM1yuir5SOUlkFcjNV0/Th+crlZxnGdNF/8rUD5W5d3ju18bz2d5HserFR/dDj+bofVfRh9kDHQsSw7cTfAnzrguF6/I8kOuXrOio9vhg7S0iEbqQ0IXhYTI5QIrWmYWns9teaclnGVUF3V0MQ7aSPool4RAOp2McUw8l9CbzSEGdGk8ULgsUuXvLDTgKt7VStcKlMNmI6GH5w0mtAjVCdiNEjUvpTqK+XxTmCo3ZUXzzJr6kVC6qj2XH4oNvCKHg+hhBDTkSy8aej0mknNtvEKxbQpdnDFL0wxLah/VB5w36vCDqpfDqHa41R1bHckXwzx1puu7mNfKBkpxOMQFTcxVcgkpJK98on6cqplVOaod7mZrpNcaDG+J1nXUYQzS+UAiVw6vniMUNM2Ht0OsJnLVuMd2PHQx95VHdz3io+9pY2k6sh3ODPTwnImvOqDnc0PtZR4pDw3NLDRSLZFOZ2kH7X9yo4RFy8HtcKHXGyroMYleD/RjP/SqHOM8HsDdqRGmhxE+7+7QlfNoQLMJoecB0HRMEDfQx9nHJ9Xlmh6aTQmt2mEi3FDviJTp7tDaebw46Nm/AVo7j5dqUJ29EfTjtNA686igo6mh2VtDzz4bHl3uDm2GD94eej4ddM1NG+iH6aEfJ4Y2OR6S83L/Gugqx7PQPw2P4/8QdG3yczc99LzdTU9iadW1HRrH7w1NXTZtocW/AlovDaqg2eCubQj04+TQn9U0LV7UDBf5hKHNkFh9FYKGpp8utIstNegfBjvqXmjW6vHGQBM7jreuoLfTQ09raR/08+CubVBqOjm0qKDXI6JLSMI0ocujdvBx1oAe6KgDNM3m00JH0Q+NNUzrwR2uXuiCblqhhw+LYdMF+L4GLd4AupgQ2s5c6EVMqLpIC08MHU8I3XAextJrYXwenwD67/fl+/O8XODz+X1ZnstyAk3rSYCTqGt6PXwK1EJfm/OMAVZD43P54cP726G56dWKdWMx4W9D3YcdVD97oAsDPQfow4fSo5yB0KyeeVSWPg5tiW4S8crWZ4zxfA43AA3yuILemHklSoc4PC3p5rJNMTSQczdrdbjAPuMPYGG4KUEe83n5vjm3URzcLNhAL/0iLteaDp1s5tXEIFhbzlvZyaDzV+fz47koVuX5b4B+PFeTSGqmqxgMzXA1UFMPLrJDPkjUvDE/KOea84OadbPzWM7lgXFrs3W1+cZ8gO+oq8MFl9l/B4qal6vYX0xUKfKznmKED+Q7bBXuX/XYIxNXi77F08DJ5nLVRh0XZ2Xps5oVbTsoHNqqwwP9v4GJHm9MeF9ib5SlpZm9dpbT6HygOtZuqXq1Ul2PMnn1kbZiS+6Vn7rIN5vCy6vm/fO2Cf2rlaFqTWVdHTVokzN59PFllrUtMdVrInzkoIsraWjesuxYDJSm2ZceQ+PGlWfVhQzGU3sWq6Rf7/OsfWUs55xerI7w2nelllV0XvSTZvn+68u3csM031xB246Az9Rpvlwuu7jhEJ61kRte2rfaSiIvl/vLt+GXzbDeEG166nPVaQbUcL6seyWys7mVCPxbST0c+laHpUC8Xy7j5T5taYY773UuXaZW1LE2d98Saq7diil9iqjZeBn7mI2hifBeBuWurPUuwVLUEhu4s17uktrC+3kzaeOlMkqetvm731suOPuxy9Qo1adW4HmOJHkHe/+KdvnyLMtzDQznhRN71MexTf+FF1p0mlpRa6mqt1AL2wJW27cxA28t6ihp+FoM1f7uZ9F6aZ/YmW0m/JWa7pWul8sqS8rGQmeOWAvDJ+cqgrdf2mevr21Pm9K9foeKfJytpTIMryteZpv9236W78rP48yamrVVqmbW9SnvaJGkwexayXv7wd3/edo2iY+bgeX6GlvbK79oi6ku0M7zuG5o96b7vVy5Kc2uftIqXXH37Qksr/rU7mcpl6wqTdc/PjeG/k/XNbZSINF1W+SylTfqsirxxeOAr0pWFfX3fr+vv0hXVWzQq3PsG8tWiVX0xZ50VxeSP1y7vS+/rryS44wT4h5wTXPZWeJl8yhbWboxusf3vM6cePavQb4NgXBj/iU1AWvpvJ08PY0SkkQ0p6aal85qlRfTN/Z1jfqJc5LnhJBlXW8mVUgvWmHvtgK2s3jh9lIlxsqnxgB9OICUSJTQVxrRmNJ4aSGvNWRfFsfwIRNC1Avh9Q5aEzeSMtK6ec0l9HdW1Zdur8oP9O8hIvCTwNvny+SLCABoLu8SciBELk0+6N88JjQmJYVPCQcBaFzIO+wgb6PIfESb11zHQt8ODlea/tZeUOlxe2mVJcRgKpYom8Ux3CtBKgC0hGoqwYDwcKnv5jQigEleiQQtiyiPAZckORxBHDTIosVFs6D9PdZ2pwzqTW/2RqIkke8JrBKaKOhXeVeRyqdyfffV6qCIEoAvokOsKkU+RpIkV/XmydVNLPTuIoV8e5JEHdleap0f2IjSAt54CXiEJlF+cNDUQMNvQZQOyDJnYHz2qoQBH6NMKDHZhze7wy4WirCdVKzb4/6omO2bjjqm4P2SpMijIk8SCX1IFKnlh2pIXnP1P/xJyYHGNI6rkOhJYUjbjhOd2790bOCYOu6a13UDTbRISEEp/ILKE7Uba06hIcp60cMJjWDkzxW5MfQv3q2YvBvtiJ4UxIBXKcSlI44bmUUzwFQH5u39IJORMv/2Uah1y7n+66d1Fu8JeZVbXtrcsxkwpX1RR5ZlDb3z73OK/HtHHXtN3eyANFKL9lIlVv1TLLh9m9O2bbq20aChPZsF6vxoX5Va9hSewVp317YlWhv0MRp5nVHqKUPP4ZKOYRuirX3Z3r2Kv4/VD93TyX3bQu1l7UP3y3NDN/juzKYVJmLwdor/oKldH+s4eA9IIY6+xLoSnto3vXEHbjjT/ytX6V6odpfiqX4Kem9wJ6s/7xsHY2LEbpvCjv36gzmRW6oTTPQOJITSTN2hlBG1HbJ8TO7lpnZto4Sk6o46VtYdBlMQ/x4WngHH8D0gqwjjr0MIPBg+kNqzGWOsoOUvN2DyCZTBM4o1xeqSbEwzub3zCctXY2/sonbUYORmrB2mVl8CIN+fYg2dStsrUxpoueM+kqwGGitoQnqgSW3J8Sho1O6riWFlBppyuYGLelTphpmda6ylmYGm3H4M+Qhva4YnMRLamdpvEHhbKreDUVLGeqccBU2UpUHJVD2ipczgT6tp0D2Vj3ihLyZnR0Af203Nr9xI/VHWOI4z+xT3nmJYM+zdFXnqPSkCo+EXYvz+02u7IIveOe14uGHT7O+6Jo/eMhoeb9me/Eeb7N0plrtlP7dA10ZRCWNvuDsy52q3B7qor2Qbv3u9MbX+ijL5lSfSzU2mFi5Jqd5co/ruIjETN0ELUfteyUW13Yj8mhZ+I66EXVydut/QvV9uoAJMgj1nv4Gc+HlVXbb3wYdA/2EuW4eCa9Xo3ogOUYvfvpJVFfs1suI2aD0N0yia/srkQfK9fCG2pLWy6/3en15oIb/kjkVXRaE3AaTNudczXOFq3uuzMrbdid7vKgr/uh/xx8PD83b78sLq5Ncsakrc7tVqXMOiw7yMvaDt8+cPA74x8f8ZbFlu4GDFKAAAAABJRU5ErkJggg==';
 
     const ROLE_LABEL = { admin: 'Admin', kepsek: 'Kepala Sekolah', guru_kelas: 'Wali Kelas', guru_mapel: 'Guru Mapel', siswa: 'Siswa / Ortu' };
-    const TABLES = ['siswa', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'perilaku_mapel', 'libur_akademik', 'rapor', 'rapor_kelas'];
+    const TABLES = ['siswa', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas'];
     const PK = { siswa: ['id'], presensi: ['siswa_id', 'tanggal'], hafalan: ['siswa_id'], perilaku: ['id'], perkembangan: ['id'],
-                 agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel', 'semester'], presensi_mapel: ['siswa_id', 'tanggal', 'mapel'], agenda_mapel: ['id'], perilaku_mapel: ['id'], libur_akademik: ['kelas_id', 'tanggal'], rapor: ['siswa_id', 'semester'], rapor_kelas: ['kelas_id', 'semester'] };
+                 agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel', 'semester'], presensi_mapel: ['siswa_id', 'tanggal', 'mapel'], agenda_mapel: ['id'], libur_akademik: ['kelas_id', 'tanggal'], rapor: ['siswa_id', 'semester'], rapor_kelas: ['kelas_id', 'semester'] };
     const FETCH_ORDER = { siswa: ['id'], presensi: ['tanggal', 'siswa_id'], hafalan: ['siswa_id'], perilaku: ['id'], perkembangan: ['id'],
-                          agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel'], presensi_mapel: ['tanggal', 'siswa_id'], agenda_mapel: ['id'], perilaku_mapel: ['id'], libur_akademik: ['tanggal'], rapor: ['siswa_id'], rapor_kelas: ['kelas_id'] };
+                          agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel'], presensi_mapel: ['tanggal', 'siswa_id'], agenda_mapel: ['id'], libur_akademik: ['tanggal'], rapor: ['siswa_id'], rapor_kelas: ['kelas_id'] };
     const DOMAIN_FUNCS = {
         siswa: ['openModalSiswa', 'editSiswa', 'saveSiswa', 'deleteSiswa', 'openModalImpor', 'prosesImpor'],
         presensi: ['setStatusPresensi', 'updateKetPresensi', 'setAllHadir', 'deletePresensiDate', 'openModalLibur', 'simpanLibur', 'hapusLibur'],
@@ -4510,7 +4567,7 @@ async function prosesPassword(id) {
     let sb = null, me = null, schoolCfg = {}, kelasList = [], activeKelasId = null;
     let taList = [], taAktifId = null, semAktif = 'Ganjil', viewTaId = null, viewSem = 'Ganjil';
     const SEMESTERS = ['Ganjil', 'Genap'];
-    const SEM_TABLES = ['presensi', 'perilaku', 'perkembangan', 'agenda', 'saran', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'perilaku_mapel', 'libur_akademik', 'rapor', 'rapor_kelas'];
+    const SEM_TABLES = ['presensi', 'perilaku', 'perkembangan', 'agenda', 'saran', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas'];
     const taNama = (id) => (taList.find((t) => t.id === id) || {}).nama || '';
     const periodeAktifDilihat = () => !viewTaId || (viewTaId === taAktifId && viewSem === semAktif);
     let snapshot = {}, syncTimer = null, syncing = false, pendingSync = false, dirty = false;
@@ -4586,7 +4643,7 @@ async function prosesPassword(id) {
 
     /* ---------- pemetaan baris database <-> objek aplikasi ---------- */
     const mapSiswa = (r) => ({ id: Number(r.id), nisn: r.nisn, nama: r.nama, jk: r.jk, tmptLahir: r.tmpt_lahir || '', tglLahir: r.tgl_lahir || '', ortu: r.ortu || '', agama: r.agama || '' });
-    const mapPerilaku = (r) => ({ id: Number(r.id), tgl: r.tgl || '', siswaId: Number(r.siswa_id), kategori: r.kategori, aspek: r.aspek, kejadian: r.kejadian, tindakan: r.tindakan });
+    const mapPerilaku = (r) => ({ id: Number(r.id), tgl: r.tgl || '', siswaId: Number(r.siswa_id), kategori: r.kategori, aspek: r.aspek, kejadian: r.kejadian, tindakan: r.tindakan, mapelKey: r.mapel_key || null });
     const mapPerkembangan = (r) => ({ id: Number(r.id), tgl: r.tgl || '', siswaId: Number(r.siswa_id), semester: r.semester,
         levelLiterasi: r.level_literasi, literasi: r.literasi, levelNumerasi: r.level_numerasi, numerasi: r.numerasi,
         levelPengetahuan: r.level_pengetahuan, pengetahuan: r.pengetahuan, tindakLanjut: r.tindak_lanjut });
@@ -4611,9 +4668,12 @@ async function prosesPassword(id) {
             const rec = d.presensi[tgl][sid] || {};
             R.presensi.push({ siswa_id: Number(sid), tanggal: tgl, kelas_id: K, semester: viewSem, status: rec.status || 'H', ket: rec.ket || '' });
         }));
+        const isGMnow = !!(me && me.role === 'guru_mapel'), gmKey = (p) => isGMnow ? (me.mapel || null) : (p.mapelKey || null);
         R.hafalan = Object.keys(d.hafalan || {}).filter((sid) => ids.has(Number(sid))).map((sid) => ({ siswa_id: Number(sid), kelas_id: K, nilai: d.hafalan[sid] }));
         R.perilaku = (d.perilaku || []).filter((p) => ids.has(Number(p.siswaId))).map((p) => ({ id: Number(p.id), kelas_id: K, siswa_id: Number(p.siswaId), semester: viewSem,
-            tgl: nz(p.tgl), kategori: p.kategori || '', aspek: p.aspek || '', kejadian: p.kejadian || '', tindakan: p.tindakan || '' }));
+            tgl: nz(p.tgl), kategori: p.kategori || '', aspek: p.aspek || '', kejadian: p.kejadian || '', tindakan: p.tindakan || '', mapel_key: gmKey(p) }))
+            .map((r) => (r.mapel_key && !/^\[/.test(r.kejadian)) ? Object.assign(r, { kejadian: '[' + pnMapelNama(r.mapel_key) + '] ' + r.kejadian }) : r);   // label asal catatan terbaca wali kelas & orang tua
+        if (isGMnow && !me.mapel) R.perilaku = [];
         R.perkembangan = (d.perkembangan || []).filter((p) => ids.has(Number(p.siswaId))).map((p) => ({ id: Number(p.id), kelas_id: K, siswa_id: Number(p.siswaId),
             tgl: nz(p.tgl), semester: p.semester || viewSem, level_literasi: p.levelLiterasi || 'Berkembang', literasi: p.literasi || '',
             level_numerasi: p.levelNumerasi || 'Berkembang', numerasi: p.numerasi || '', level_pengetahuan: p.levelPengetahuan || 'Berkembang',
@@ -4638,13 +4698,11 @@ async function prosesPassword(id) {
             });
         });
         const gm = !!(me && me.role === 'guru_mapel');
-        if (gm) { R.presensi = []; R.agenda = []; R.perilaku = []; }   // guru mapel memakai presensi per mapel, tidak menyentuh presensi harian wali kelas
-        R.presensi_mapel = []; R.agenda_mapel = []; R.perilaku_mapel = [];
+        if (gm) { R.presensi = []; R.agenda = []; }   // guru mapel memakai presensi per mapel, tidak menyentuh presensi harian wali kelas
+        R.presensi_mapel = []; R.agenda_mapel = [];
         if (pnTersedia && gm && me.mapel) {
             R.agenda_mapel = (d.agenda || []).map((a) => ({ id: Number(a.id), kelas_id: K, semester: viewSem, mapel_key: me.mapel, tgl: nz(a.tgl), mapel: a.mapel || '', materi: a.materi || '',
                 tujuan: a.tujuan || '', kegiatan: a.kegiatan || '', hasil: a.hasil || '', tindak_lanjut: a.tindakLanjut || '' }));
-            R.perilaku_mapel = (d.perilaku || []).filter((p) => ids.has(Number(p.siswaId))).map((p) => ({ id: Number(p.id), kelas_id: K, siswa_id: Number(p.siswaId), semester: viewSem, mapel_key: me.mapel,
-                tgl: nz(p.tgl), kategori: p.kategori || '', aspek: p.aspek || '', kejadian: p.kejadian || '', tindakan: p.tindakan || '' }));
         }
         if (pnTersedia && gm && me.mapel) Object.keys(d.presensi || {}).forEach((tgl) => Object.keys(d.presensi[tgl] || {}).forEach((sid) => {
             if (!ids.has(Number(sid))) return;
@@ -4680,15 +4738,15 @@ async function prosesPassword(id) {
 
     /* ---------- memuat data ---------- */
     /* Tabel yang dibutuhkan tiap peran, dan tabel yang baru dimuat saat menu terkait dibuka (lazy) */
-    const MAPEL_TABLES = ['presensi_mapel', 'agenda_mapel', 'perilaku_mapel'];
-    const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat'].concat(MAPEL_TABLES);
+    const MAPEL_TABLES = ['presensi_mapel', 'agenda_mapel'];
+    const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat'].concat(['perilaku'], MAPEL_TABLES);
     const LAZY_STD = ['perilaku', 'perkembangan', 'agenda', 'perangkat', 'asesmen_ln', 'rapor', 'rapor_kelas'];
-    const LAZY_GM = ['agenda_mapel', 'perilaku_mapel', 'perangkat'];
+    const LAZY_GM = ['agenda_mapel', 'perilaku', 'perangkat'];
     const isGM = () => !!(me && me.role === 'guru_mapel');
     const tableNeeded = (t) => isGM() ? GM_TABLES.includes(t) : !MAPEL_TABLES.includes(t);
     const lazySet = () => isGM() ? LAZY_GM : LAZY_STD;
     function tabLazy(tabId) {
-        if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku_mapel'], perangkat: ['perangkat'], cetak: ['agenda_mapel', 'perilaku_mapel'] })[tabId] || [];
+        if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku'], perangkat: ['perangkat'], cetak: ['agenda_mapel', 'perilaku'] })[tabId] || [];
         return ({ perilaku: ['perilaku'], perkembangan: ['perkembangan'], lnum: ['asesmen_ln'], agenda: ['agenda'], perangkat: ['perangkat'],
                   rapor: ['rapor', 'rapor_kelas'], cetak: LAZY_STD, 'rekapan-siswa': LAZY_STD })[tabId] || [];
     }
@@ -4701,13 +4759,14 @@ async function prosesPassword(id) {
             let q = sb.from(table).select('*', withCount ? { count: 'exact' } : {});
             if (table === 'cp_tp_tingkat') q = q.eq('ta_id', pnTaOf(kelasId)).eq('grup', pnGrupOf(kelasId)); else q = q.eq('kelas_id', kelasId);
             if (SEM_TABLES.includes(table)) q = q.eq('semester', viewSem);
+            if (table === 'perilaku' && isGM()) q = q.eq('mapel_key', me.mapel || '__tidak_ada__');   // guru mapel hanya memuat catatan miliknya
             if (table === 'asesmen_ln') q = q.or(`semester.eq.${viewSem},periode.eq.AWAL`);
             FETCH_ORDER[table].forEach((c) => { q = q.order(c); });
             return q;
         };
         const fail = (error) => {
             if (table === 'asesmen_ln') { lnTersedia = false; return []; }
-            if (['cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'perilaku_mapel'].includes(table)) { pnTersedia = false; return []; }
+            if (['cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel'].includes(table)) { pnTersedia = false; return []; }
             if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(table)) { rpTersedia = false; return []; }
             throw error;
         };
@@ -4742,7 +4801,6 @@ async function prosesPassword(id) {
         if (rows.rapor) { const o = {}; rows.rapor.forEach((r) => { o[r.siswa_id] = r.data || {}; }); db.rapor = o; }
         if (rows.rapor_kelas) db.raporKelas = (rows.rapor_kelas[0] && rows.rapor_kelas[0].data) || {};
         if (rows.agenda_mapel) db.agenda = rows.agenda_mapel.filter((r) => r.mapel_key === me.mapel).map((r) => mapAgendaRow(r, kn));
-        if (rows.perilaku_mapel) db.perilaku = rows.perilaku_mapel.filter((r) => r.mapel_key === me.mapel).map(mapPerilaku);
     }
     async function ensureTables(list) {
         const need = list.filter((t) => lazySet().includes(t) && !lazyDone.has(t) && tableNeeded(t));
@@ -4828,7 +4886,6 @@ async function prosesPassword(id) {
             db.presensi = pm;
             db.agenda = rows.agenda_mapel.filter((r) => r.mapel_key === me.mapel).map((r) => ({ id: Number(r.id), tgl: r.tgl || '', kelas: kelasNama, mapel: r.mapel, materi: r.materi,
                 tujuan: r.tujuan, kegiatan: r.kegiatan, hasil: r.hasil, tindakLanjut: r.tindak_lanjut }));
-            db.perilaku = rows.perilaku_mapel.filter((r) => r.mapel_key === me.mapel).map(mapPerilaku);
             if ((me.mapel || '').indexOf('pabp_') === 0) db.siswa = db.siswa.filter((s) => String(s.agama || '').toLowerCase() === me.mapel.slice(5));
         }
         activeKelasId = kelasId;
@@ -4866,6 +4923,7 @@ async function prosesPassword(id) {
         const sel = $('select-kelas-aktif');
         sel.innerHTML = kelasList.map((k) => `<option value="${k.id}" ${k.id === activeKelasId ? 'selected' : ''}>${esc(k.nama)}</option>`).join('');
         sel.classList.toggle('hidden', !(me && me.role !== 'guru_kelas' && kelasList.length > 0));
+        if (typeof tampilanInit === 'function') tampilanInit();
         const q = $('siswa-kelas-quick'); if (q) { q.innerHTML = sel.innerHTML; $('siswa-kelas-quick-wrap').classList.toggle('hidden', sel.classList.contains('hidden')); }
         refreshBar();
     }
@@ -4990,6 +5048,7 @@ async function prosesPassword(id) {
 
     /* ---------- peran & tampilan ---------- */
     function roleCanWrite(domain) {
+        if (me && me.realRole === 'kepsek') return false;   // kepsek melihat tampilan guru mapel hanya untuk dibaca
         if (!periodeAktifDilihat()) return false;   // arsip: hanya dibaca
         if (currentRole === 'admin' || currentRole === 'guru_kelas') return true;
         if (currentRole === 'guru_mapel') return ['agenda', 'nilai', 'perangkat', 'presensi', 'perilaku'].includes(domain);
@@ -5027,6 +5086,7 @@ async function prosesPassword(id) {
         });
         document.querySelectorAll('#tab-cetak button[onclick^="renderCetak("]').forEach((b) => {
             const m = b.getAttribute('onclick').match(/renderCetak\('([^']+)'\)/);
+            if (m && m[1] === 'presensi') { const sp = b.querySelector('span'); if (sp && !sp.dataset.asli) sp.dataset.asli = sp.textContent; if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Presensi per Pertemuan' : sp.dataset.asli; }
             if (m && m[1] === 'nilai') { const sp = b.querySelector('span'); if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Rekap Nilai Akhir & Deskripsi' : 'Rekap Rapor Semester'; }
             if (m) b.classList.toggle('hidden', currentRole === 'guru_mapel' && !['presensi', 'presensi-semester', 'perilaku', 'nilai', 'agenda'].includes(m[1]));
         });
@@ -5529,7 +5589,7 @@ async function prosesPassword(id) {
                 return all;
             };
             const getCp = async () => { const { data, error } = await sb.from('cp_tp_tingkat').select('*').eq('ta_id', String(taId)).eq('mapel', mk); if (error) throw error; return (data || []).filter((r) => !sem || r.semester === sem); };
-            const [siswa0, pres, ag, per, cps, pen] = await Promise.all([get('siswa'), get('presensi_mapel', 'mapel'), get('agenda_mapel', 'mapel_key'), get('perilaku_mapel', 'mapel_key'), getCp(), get('penilaian', 'mapel')]);
+            const [siswa0, pres, ag, per, cps, pen] = await Promise.all([get('siswa'), get('presensi_mapel', 'mapel'), get('agenda_mapel', 'mapel_key'), get('perilaku', 'mapel_key'), getCp(), get('penilaian', 'mapel')]);
             const siswa = mk.indexOf('pabp_') === 0 ? siswa0.filter((s) => String(s.agama || '').toLowerCase() === mk.slice(5)) : siswa0;
             const sm = {}; siswa.forEach((s) => { sm[s.id] = s; });
             const who = (r) => { const s = sm[r.siswa_id] || {}; return { Kelas: kn[r.kelas_id] || '', NISN: s.nisn || '', Nama: s.nama || '' }; };
