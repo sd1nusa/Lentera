@@ -490,7 +490,7 @@
                             </div>
                             <div class="flex items-center space-x-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-900" id="dash-chart-month-label">
                                 <i class="fa-solid fa-calendar-days text-indigo-600"></i>
-                                <input type="month" id="dash-month-picker" onchange="renderChartKehadiranBulanan(this.value)" class="bg-transparent border-none outline-none text-indigo-900 font-bold focus:ring-0 p-0 m-0 cursor-pointer">
+                                <input type="month" id="dash-month-picker" onchange="dashMonthManual=true;renderChartKehadiranBulanan(this.value)" class="bg-transparent border-none outline-none text-indigo-900 font-bold focus:ring-0 p-0 m-0 cursor-pointer">
                             </div>
                         </div>
                         <div class="relative w-full h-64 sm:h-72">
@@ -2038,6 +2038,7 @@
                 document.getElementById('sidebar-overlay').classList.add('hidden');
             }
 
+            if (tabId === 'dashboard') renderChartKehadiranBulanan();   // digambar setelah dashboard tampil (ukuran kanvas benar)
             if (tabId === 'rekapan-siswa') renderPortalSiswa();
             if (tabId === 'saran-ortu') renderSaranList();
             if (tabId === 'cetak') renderCetak('presensi');
@@ -2065,11 +2066,16 @@
         
         let chartAttendanceInstance = null;
 
+        let dashMonthManual = false;
         function renderChartKehadiranBulanan(selectedMonthVal) {
             const ctx = document.getElementById('chartKehadiranBulanan');
-            if (!ctx) return;
+            if (!ctx || typeof Chart === 'undefined') return;
 
             let monthPicker = document.getElementById('dash-month-picker');
+            if (!selectedMonthVal && !dashMonthManual && monthPicker) {   // bulan belum dipilih manual: pakai bulan yang ada datanya
+                const ks = Object.keys(db.presensi || {}).map((d) => d.slice(0, 7)).sort();
+                if (ks.length && !ks.includes(monthPicker.value)) monthPicker.value = ks[ks.length - 1];
+            }
             let val = selectedMonthVal || (monthPicker ? monthPicker.value : '');
 
             let currentYear, currentMonth;
@@ -2096,7 +2102,9 @@
                 let dateKey = `${currentYear}-${monthStr}-${dayStr}`;
 
                 let dayRecord = db.presensi ? db.presensi[dateKey] : null;
-                if (dayRecord) {
+                if (db.libur && db.libur[dateKey]) {
+                    dataHadir.push(null);   // libur akademik tidak dihitung
+                } else if (dayRecord) {
                     let hadirCount = 0;
                     db.siswa.forEach(s => {
                         if (dayRecord[s.id] && dayRecord[s.id].status === 'H') {
@@ -2207,12 +2215,9 @@
             const unrepliedCount = db.saran.filter(s => !s.tanggapan).length;
             const elSaranCount = document.getElementById('dash-saran-count');
             if (elSaranCount) elSaranCount.innerText = unrepliedCount;
+            if (activeTab === 'dashboard') renderChartKehadiranBulanan();   // grafik mengikuti data terbaru
         }
 
-        // Panggil render grafik presensi agar otomatis muncul di awal
-        if (typeof renderChartKehadiranBulanan === 'function') {
-            renderChartKehadiranBulanan();
-        }
 
         function renderPortalSiswa() {
             const targetId = (currentRole === 'siswa') ? currentSiswaSessionId : selectedSiswaRekapId;
