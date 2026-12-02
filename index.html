@@ -387,6 +387,7 @@
                 </div>
                 <div id="banner-periode" class="hidden mb-4 p-3 sm:p-4 rounded-2xl text-xs sm:text-sm font-semibold border flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
                 <section id="tab-dashboard" class="tab-content space-y-4 sm:space-y-6">
+                    <div id="sync-card-dashboard" class="hidden"></div>
                     <div class="bg-gradient-to-r from-indigo-800 via-violet-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-white/10">
                         <div class="relative z-10 space-y-2">
                             <span class="bg-indigo-500/30 text-indigo-200 text-[10px] sm:text-xs px-2.5 py-1 rounded-full font-medium border border-indigo-400/30">Lentera Kelas • Administrasi Guru Digital</span>
@@ -821,6 +822,7 @@
                 </section>
 
                 <section id="tab-agenda" class="tab-content hidden space-y-4 sm:space-y-6">
+                    <div id="sync-card-agenda" class="hidden"></div>
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm">
                         <div>
                             <h2 class="text-lg sm:text-xl font-bold text-slate-800">Jurnal Mengajar / Agenda KBM Harian</h2>
@@ -2007,6 +2009,7 @@
             } else if (status === 'error') {
                 el.innerHTML = '<i class="fa-solid fa-cloud-xmark text-rose-400"></i> <span class="hidden sm:inline">Gagal Sync</span>';
             }
+            if (typeof syncSetUI === 'function') syncSetUI();
         }
 
         function toggleSidebar() {
@@ -3861,7 +3864,7 @@ function pnPilih(k, v) {
 function pnRender() {
     const box = document.getElementById('pn-box'); if (!box) return;
     const L = pnLock(); if (L !== null) { if (!L) { box.innerHTML = PN_KOSONG; return; } if (!pnAllowed(L)) { box.innerHTML = PN_TIDAK; return; } pnS.mapel = L; } else if (!pnAllowed(pnS.mapel)) { const f0 = pnMapelList()[0]; if (f0) pnS.mapel = f0[0]; }
-    const can = roleCanWrite('nilai'), cps = pnCps(pnS.mapel);
+    const kunci = pnMapelTerkunci(pnS.mapel), can = roleCanWrite('nilai') && !kunci, cps = pnCps(pnS.mapel);
     if (!cps.find((c) => c.id === pnS.cp)) pnS.cp = cps.length ? cps[0].id : null;
     const cp = cps.find((c) => c.id === pnS.cp);
     if (cp && pnS.tp !== 'all' && !cp.tps.find((t) => String(t.id) === String(pnS.tp))) pnS.tp = 'all';
@@ -3871,6 +3874,7 @@ function pnRender() {
         <label class="text-[11px] font-bold text-slate-500">Capaian Pembelajaran (CP)<select class="${SEL} w-full mt-1" onchange="pnPilih('cp',this.value)">${cps.length ? cps.map((c, i) => `<option value="${c.id}" ${c.id === pnS.cp ? 'selected' : ''}>CP ${i + 1} — ${pnEsc((c.cp || '(belum diisi)').slice(0, 60))}</option>`).join('') : '<option>Belum ada CP</option>'}</select></label>
         <label class="text-[11px] font-bold text-slate-500">Tujuan Pembelajaran (TP)<select class="${SEL} w-full mt-1" onchange="pnPilih('tp',this.value)"><option value="all">Semua TP dalam CP ini</option>${cp ? cp.tps.map((t, i) => `<option value="${t.id}" ${String(t.id) === String(pnS.tp) ? 'selected' : ''}>TP ${i + 1} — ${pnEsc((t.t || '').slice(0, 50))}</option>`).join('') : ''}</select></label>${can && cp ? '<div class="sm:col-span-3 flex justify-end"><button onclick="pnOpenKolektif()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl"><i class="fa-solid fa-paste mr-1"></i> Input Nilai Kolektif</button></div>' : ''}</div>`;
     const nb = pnS.mapel.indexOf('pabp_') === 0 ? db.siswa.filter((s) => !s.agama).length : 0;
+    if (kunci) h += `<div class="p-3 rounded-2xl bg-slate-100 border border-slate-300 text-xs text-slate-700">🔒 ${PN_KUNCI_PESAN}</div>`;
     if (nb) h += `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">${nb} siswa belum diisi agamanya di Data Siswa, sehingga belum muncul di daftar mapel agama.</div>`;
     if (!cp) {
         h += `<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-600 text-center">Belum ada CP untuk <b>${pnMapelNama(pnS.mapel)}</b> pada semester ini.<br><button onclick="switchTab('cptp')" class="mt-3 bg-indigo-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">Isi CP &amp; TP dulu</button></div>`;
@@ -3922,7 +3926,7 @@ function pnSet(sid, tpId, kind, i, el) {
 function pnRenderCp() {
     const box = document.getElementById('cptp-box'); if (!box) return;
     const L = pnLock(); if (L !== null) { if (!L) { box.innerHTML = PN_KOSONG; return; } if (!pnAllowed(L)) { box.innerHTML = PN_TIDAK; return; } pnS.mapel = L; } else if (!pnAllowed(pnS.mapel)) { const f0 = pnMapelList()[0]; if (f0) pnS.mapel = f0[0]; }
-    const dis = roleCanWrite('nilai') ? '' : 'disabled', cps = pnCps(pnS.mapel);
+    const kunci = pnMapelTerkunci(pnS.mapel), dis = (roleCanWrite('nilai') && !kunci) ? '' : 'disabled', cps = pnCps(pnS.mapel);
     let h = pnTersedia ? '' : '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">Fitur ini belum aktif di database. Jalankan <code>update_v5_penilaian.sql dan update_v10_cptp_tingkat.sql</code> di Supabase SQL Editor, lalu muat ulang halaman.</div>';
     h += `<div class="bg-white/95 p-4 rounded-3xl border border-slate-200/70 shadow-sm flex flex-col sm:flex-row gap-3 sm:items-end">
         <label class="text-[11px] font-bold text-slate-500 flex-1">Mata Pelajaran<select class="${SEL} w-full mt-1" onchange="pnPilih('mapel',this.value)">${pnOpts(pnS.mapel)}</select></label>
@@ -3942,7 +3946,9 @@ function pnRenderCp() {
         <p class="text-[11px] text-slate-500 mt-2">Awali baris CP dengan <b>CP:</b> dan baris TP dengan <b>TP:</b> (nomor boleh ditulis). Contoh:<br><code>CP: Memahami bilangan cacah sampai 10.000<br>TP: Membaca dan menulis bilangan cacah<br>TP: Membandingkan bilangan cacah</code></p>
         <textarea id="cptp-paste" rows="6" ${dis} class="w-full mt-2 border border-slate-200 rounded-xl p-3 text-sm"></textarea>
         <button onclick="pnImpor()" class="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">Tambahkan ke ${pnMapelNama(pnS.mapel)}</button></details>`;
+    if (kunci) h = `<div class="p-3 rounded-2xl bg-slate-100 border border-slate-300 text-xs text-slate-700">🔒 ${PN_KUNCI_PESAN}</div>` + h;
     box.innerHTML = h;
+    if (kunci) box.querySelectorAll('button[onclick^="pnAddCp"],button[onclick^="pnDelCp"],button[onclick^="pnAddTp"],button[onclick^="pnDelTp"],button[onclick^="pnOpenSalin"],button[onclick^="pnImpor"]').forEach((b) => b.classList.add('hidden'));
 }
 function pnAddCp() { (db.cptp = db.cptp || []).push({ id: pnId(), mapel: pnS.mapel, cp: '', tps: [{ id: pnId(), t: '' }], urut: 0 }); pnRenderCp(); syncToCloud(); }
 function pnCpText(id, el) { const c = db.cptp.find((x) => x.id === id); if (c) { c.cp = el.value.trim(); syncToCloud(); } }
@@ -4176,7 +4182,7 @@ async function prosesPindah() {
     if (!ids.length || !tujuan) return;
     if (!confirm(`Pindahkan ${ids.length} siswa ke kelas ${namaK}?`)) return;
     try {
-        if (dirty) await runSync(false);
+        if (!(await bolehLanjut('memindahkan siswa', true))) return;
         const { data, error } = await sb.rpc('pindah_kelas', { p_siswa_ids: ids, p_kelas_tujuan: tujuan });
         if (error) throw error;
         mdClose('modal-pindah');
@@ -4250,7 +4256,7 @@ function rpHtml(s) {
     const hd = (a, b, c2, d2, bold) => `<tr><td class="py-0.5 align-top">${a}</td><td class="py-0.5 align-top">:</td><td class="py-0.5 align-top${bold ? ' font-bold' : ''}" style="padding-right:6mm">${b}</td><td class="py-0.5 align-top">${c2}</td><td class="py-0.5 align-top">:</td><td class="py-0.5 align-top">${d2}</td></tr>`;
     return `<div class="rapor-page" style="font-family:'Times New Roman',Times,serif">
         <h3 class="text-center font-bold text-sm mb-3">LAPORAN HASIL BELAJAR (RAPOR)</h3>
-        <table class="no-border w-full text-xs mb-3" style="table-layout:fixed"><colgroup><col style="width:21%"><col style="width:3%"><col style="width:44%"><col style="width:16%"><col style="width:3%"><col style="width:13%"></colgroup><tbody>${hd('Nama Murid', pnEsc(s.nama), 'Kelas', pnEsc(rpKelas(c.kelas)), 1)}${hd('NISN', pnEsc(s.nisn), 'Fase', rpFase(c.kelas))}${hd('Nama Sekolah', pnEsc(String(c.sekolah || '').toUpperCase()), 'Semester', sem)}${hd('Alamat Sekolah', pnEsc(c.alamat), 'Tahun Ajaran', pnEsc(String(c.ta || '').replace('/', ' - ')))}</tbody></table>
+        <table class="no-border w-full text-xs mb-3" style="table-layout:fixed"><colgroup><col style="width:21%"><col style="width:3%"><col style="width:44%"><col style="width:16%"><col style="width:3%"><col style="width:13%"></colgroup><tbody>${hd('Nama Murid', pnEsc(String(s.nama || '').toLocaleUpperCase('id-ID')), 'Kelas', pnEsc(rpKelas(c.kelas)), 1)}${hd('NISN', pnEsc(s.nisn), 'Fase', rpFase(c.kelas))}${hd('Nama Sekolah', pnEsc(String(c.sekolah || '').toUpperCase()), 'Semester', sem)}${hd('Alamat Sekolah', pnEsc(c.alamat), 'Tahun Ajaran', pnEsc(String(c.ta || '').replace('/', ' - ')))}</tbody></table>
         <table class="mapel-tbl w-full border-collapse border border-slate-400 text-xs"><thead><tr class="bg-slate-200"><th class="${td} text-center w-8">No.</th><th class="${td} text-center">Mata Pelajaran</th><th class="${td} text-center w-16">Nilai Akhir</th><th class="${td} text-center">Capaian Kompetensi</th></tr></thead><tbody>${rows}</tbody></table>
         ${box('Kokurikuler', pnEsc(d.koku || rk.koku || '-'))}
         <table class="w-full border-collapse border border-slate-400 text-xs mt-3"><thead><tr class="bg-slate-200"><th class="${td} text-center w-8">No.</th><th class="${td} text-center">Ekstrakurikuler</th><th class="${td} text-center">Keterangan</th></tr></thead><tbody>${ekRows}</tbody></table>
@@ -4523,7 +4529,7 @@ function tampilanInit() {
 }
 async function gantiTampilan(val) {
     if (!me || !['admin', 'kepsek'].includes(me.realRole || me.role)) return;
-    if (dirty) await runSync(false);
+    if (!(await bolehLanjut('berganti tampilan'))) { tampilanInit(); return; }
     if (!me.realRole) { me.realRole = me.role; me.realMapel = me.mapel || null; }
     me.role = val ? 'guru_mapel' : me.realRole; me.mapel = val ? val : me.realMapel; currentRole = me.role;
     document.getElementById('role-badge-text').innerText = ROLE_LABEL[me.realRole] + (val ? ' • Guru ' + pnMapelNama(val) : '') + (me.realRole === 'kepsek' ? ' • Baca saja' : '');
@@ -4534,6 +4540,131 @@ async function gantiTampilan(val) {
     renderAll(); hideDeniedButtons(); tampilanInit();
     switchTab(val ? 'presensi' : (activeKelasId || me.realRole === 'kepsek' ? 'ringkasan' : 'kelola'));
 }
+</script>
+
+<script>
+/* ===== KARTU SINKRONISASI DATA (wali kelas & guru mapel) ===== */
+const SYNC_TIGA_HARI = 3 * 24 * 3600 * 1000;
+const syncKey = () => `lentera_sync_${me ? me.id : ''}_${activeKelasId}_${viewTaId}_${viewSem}`;
+function lastSync() { try { return Number(localStorage.getItem(syncKey())) || 0; } catch (e) { return 0; } }
+function markSynced() { try { localStorage.setItem(syncKey(), String(Date.now())); } catch (e) { /* abaikan */ } syncSetUI(); }
+function syncFormat(ts) {
+    const p = {}; new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts)).forEach((x) => { p[x.type] = x.value; });
+    return `${p.weekday}, ${p.day} ${p.month} ${p.year}, ${p.hour}.${p.minute} WITA`;
+}
+const syncCardAllowed = () => !!me && !me.realRole && (me.role === 'guru_kelas' || me.role === 'guru_mapel');
+function syncStatus() {
+    const n = countPending(), rej = Object.keys(syncRejected), tot = rej.reduce((a, t) => a + syncRejected[t].jumlah, 0), kon = Object.keys(syncKonflik).reduce((a, t) => a + syncKonflik[t].length, 0);
+    if (kon) return { ikon: '🔴', teks: `${kon} data bentrok` + (tot ? ` • ${tot} ditolak` : ''), chip: 'bg-rose-100 text-rose-700', border: 'border-rose-300' };
+    if (rej.length) return { ikon: '🔴', teks: `${tot} perubahan gagal/ditolak`, chip: 'bg-rose-100 text-rose-700', border: 'border-rose-300' };
+    if (!navigator.onLine || syncNetFail) return { ikon: '⚪', teks: 'Offline' + (n ? ` • ${n} perubahan menunggu` : ''), chip: 'bg-slate-200 text-slate-700', border: 'border-slate-300',
+        info: 'Perubahan dikirim otomatis saat internet kembali. Jangan tutup halaman ini sebelum terkirim.', infoCls: 'text-slate-600' };
+    if (n > 0) return { ikon: '🟡', teks: `${n} perubahan belum terkirim`, chip: 'bg-amber-100 text-amber-800', border: 'border-amber-300' };
+    return { ikon: '🟢', teks: 'Tersinkron', chip: 'bg-emerald-100 text-emerald-700', border: 'border-slate-200/70' };
+}
+function syncSetUI() {
+    const hosts = ['sync-card-dashboard', 'sync-card-agenda'].map((i) => document.getElementById(i)).filter(Boolean);
+    if (!hosts.length) return;
+    let html = '';
+    if (syncCardAllowed() && activeKelasId) {
+        const st = syncStatus(), ts = lastSync(), lama = ts && Date.now() - ts > SYNC_TIGA_HARI, busy = !!(syncing || window.__syncBusy), rej = Object.keys(syncRejected), kon = Object.keys(syncKonflik);
+        const daftar = rej.length ? `<div class="mt-2 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1"><p class="font-bold">Perubahan berikut ditolak server, tetapi tetap disimpan di layar:</p>${rej.map((t) => `<p>• <b>${pnEsc(TABEL_NAMA[t])}</b> (${syncRejected[t].jumlah} perubahan): ${pnEsc(syncRejected[t].alasan)}</p>`).join('')}
+            <button onclick="syncBuangDitolak()" class="mt-1 text-[11px] font-bold text-rose-700 underline">Buang perubahan yang ditolak dan muat ulang dari server</button></div>` : '';
+        const daftarKonflik = kon.length ? `<div class="mt-2 p-3 rounded-2xl bg-orange-50 border border-orange-200 text-xs text-orange-900 space-y-3"><p class="font-bold">Data ini sudah diubah dari perangkat lain. Tidak ditimpa otomatis — pilih versi yang dipakai:</p>${kon.map((t) => `<div class="space-y-1"><p class="font-bold">${pnEsc(TABEL_NAMA[t])} <span class="font-normal">(${syncKonflik[t].length} bentrok)</span></p>
+            <ul class="list-disc ml-5 space-y-0.5">${syncKonflik[t].slice(0, 6).map((x) => `<li><b>${pnEsc(konflikLabel(t, x))}</b>: ${pnEsc(konflikRingkas(x))}</li>`).join('')}${syncKonflik[t].length > 6 ? `<li>…dan ${syncKonflik[t].length - 6} lainnya</li>` : ''}</ul>
+            <div class="flex flex-wrap gap-2 pt-1"><button onclick="konflikPakaiPerangkat('${t}')" class="px-3 py-1.5 rounded-lg bg-indigo-900 text-white font-semibold">Pakai versi perangkat saya</button><button onclick="konflikPakaiServer('${t}')" class="px-3 py-1.5 rounded-lg bg-white border border-orange-300 text-orange-900 font-semibold">Pakai versi server</button></div></div>`).join('')}</div>` : '';
+        html = `<div class="bg-white/95 p-4 sm:p-5 rounded-3xl border ${st.border} shadow-sm"><div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-sm text-slate-800">Sinkronisasi Data</h3><span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${st.chip}">${st.ikon} ${st.teks}</span></div>
+            <p class="text-xs text-slate-500 mt-1">Terakhir sinkron: ${ts ? syncFormat(ts) : 'belum tercatat di perangkat ini'}</p>
+            ${lama ? '<p class="text-xs font-bold text-rose-600 mt-1">⚠️ Sudah lebih dari 3 hari tidak sinkron. Segera sinkronkan.</p>' : ''}
+            ${st.info ? `<p class="text-xs ${st.infoCls} mt-1">${st.info}</p>` : ''}${daftarKonflik}${daftar}</div>
+            <button onclick="syncSekarang()" ${busy ? 'disabled' : ''} class="bg-indigo-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shrink-0"><i class="fa-solid fa-rotate ${busy ? 'fa-spin' : ''}"></i> ${busy ? 'Menyinkronkan…' : 'Sinkron Sekarang'}</button></div></div>`;
+    }
+    hosts.forEach((e) => { e.innerHTML = html; e.classList.toggle('hidden', !html); });
+}
+async function syncRefresh() {
+    await loadKelasData(activeKelasId);    // menandai waktu sinkron hanya bila berhasil
+    populateKelasSelect(); applyConfigToUI(); renderAll(); hideDeniedButtons();
+    if (activeTab === 'cetak') renderCetak(window.currentDocTypeCetak || 'presensi');
+    if (activeTab === 'rapor') rpRender();
+    syncSetUI();
+}
+async function syncSekarang() {
+    if (window.__syncBusy || syncing || !me || !activeKelasId) return;
+    window.__syncBusy = true; syncSetUI();
+    try {
+        if (!navigator.onLine) { alert('Tidak ada koneksi internet. Perubahan akan dikirim otomatis saat internet kembali.'); return; }
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        syncRejected = {}; syncKonflik = {};
+        if (!(await flushSync())) {                                   // langkah 1: kirim perubahan dari perangkat
+            const rej = Object.keys(syncRejected), kon = Object.keys(syncKonflik);
+            if (kon.length) { alert('Ada data yang bentrok dengan perubahan perangkat lain:\n\n' + kon.map((t) => '• ' + TABEL_NAMA[t] + ' (' + syncKonflik[t].length + ' baris)').join('\n') + '\n\nPilih versi perangkat atau server di kartu Sinkronisasi Data. Data terbaru belum diambil agar isian Anda tidak tertimpa.'); return; }
+            alert(rej.length ? 'Sebagian perubahan ditolak server dan tetap disimpan di layar:\n\n' + rej.map((t) => '• ' + TABEL_NAMA[t] + ': ' + syncRejected[t].alasan).join('\n') + '\n\nData terbaru belum diambil agar isian Anda tidak tertimpa.'
+                : 'Perubahan belum bisa dikirim' + (syncAuthFail ? ' (sesi login berakhir).' : ' (koneksi bermasalah). Coba lagi sebentar lagi.'));
+            return;
+        }
+        await syncRefresh();                                           // langkah 2: ambil data terbaru
+    } catch (err) { alert('Gagal mengambil data terbaru: ' + ((err && err.message) || err)); }
+    finally { window.__syncBusy = false; syncSetUI(); }
+}
+const konflikFmt = (v) => v === null || v === undefined ? '–' : (typeof v === 'object' ? JSON.stringify(v) : String(v)).slice(0, 40);
+function konflikLabel(t, x) {
+    const r = x.local || x.row || {}, sis = r.siswa_id ? db.siswa.find((s) => Number(s.id) === Number(r.siswa_id)) : null;
+    return [sis ? sis.nama : null, r.tanggal || r.tgl || r.periode || r.mapel].filter(Boolean).join(' • ') || x.key;
+}
+function konflikRingkas(x) {
+    if (x.jenis === 'hapus') return 'Anda menghapus baris ini, tetapi di server sudah diubah orang lain.';
+    const loc = x.local || {}, sv = x.server;
+    if (!sv) return 'Versi server tidak dapat ditampilkan.';
+    const kol = Object.keys(loc).filter((c) => !['updated_at', 'base_ts', 'kelas_id', 'semester'].includes(c) && JSON.stringify(loc[c]) !== JSON.stringify(sv[c]));
+    return kol.slice(0, 3).map((c) => `${c}: perangkat ${konflikFmt(loc[c])} · server ${konflikFmt(sv[c])}`).join('; ') || 'Isi berbeda dengan versi server.';
+}
+async function konflikPakaiPerangkat(t) {
+    if (!confirm(`Versi dari perangkat ini akan MENIMPA perubahan orang lain pada "${TABEL_NAMA[t]}". Lanjutkan?`)) return;
+    (syncKonflik[t] || []).forEach((x) => { if (x.server && x.server.updated_at) { baseTs[t] = baseTs[t] || {}; baseTs[t][x.key] = x.server.updated_at; } });
+    delete syncKonflik[t]; window.__syncBusy = true; syncSetUI();
+    try { await flushSync(); } finally { window.__syncBusy = false; syncSetUI(); }
+}
+async function konflikPakaiServer(t) {
+    if (!confirm(`Perubahan Anda yang bentrok pada "${TABEL_NAMA[t]}" akan DIBUANG dan diganti versi server. Lanjutkan?`)) return;
+    window.__syncBusy = true; syncSetUI();
+    try {
+        const rs = await fetchAll(t, activeKelasId);
+        terapkanTabel(t, rs); catatBase(t, rs);
+        snapshot[t] = makeSnapshot(toRows(db))[t]; delete syncKonflik[t];
+        renderAll(); hideDeniedButtons();
+    } catch (err) { alert('Gagal mengambil versi server: ' + ((err && err.message) || err)); }
+    finally { window.__syncBusy = false; syncSetUI(); }
+}
+async function syncBuangDitolak() {
+    if (!confirm('Perubahan yang ditolak (dan semua perubahan yang belum terkirim) akan DIBUANG, lalu data dimuat ulang dari server. Lanjutkan?')) return;
+    try { syncRejected = {}; syncKonflik = {}; syncNetFail = false; dirty = false; await syncRefresh(); } catch (err) { alert('Gagal memuat ulang: ' + ((err && err.message) || err)); }
+}
+/* otomatis: kirim saat internet kembali / tab dibuka lagi / tiap 30 detik; ambil data terbaru tiap 5 menit saat tidak sedang mengisi */
+const syncAktif = () => !!me && currentRole !== 'siswa' && !!activeKelasId;
+window.addEventListener('online', () => { syncSetUI(); if (syncAktif() && countPending() > 0) runSync(false); });
+window.addEventListener('offline', () => { syncSetUI(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && syncAktif() && navigator.onLine && countPending() > 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length) runSync(false); });
+let syncLastRefresh = Date.now();
+setInterval(() => {
+    if (!syncAktif() || syncing || window.__syncBusy) return;
+    syncSetUI();
+    if (navigator.onLine && countPending() > 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length) { runSync(false); return; }
+    const sibuk = document.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || [...document.querySelectorAll('[id^="modal-"]')].some((m) => !m.classList.contains('hidden') && m.offsetParent !== null);
+    if (navigator.onLine && !sibuk && countPending() === 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length && Date.now() - syncLastRefresh > 5 * 60 * 1000) {
+        syncLastRefresh = Date.now(); window.__syncBusy = true; syncRefresh().catch(() => {}).finally(() => { window.__syncBusy = false; syncSetUI(); });
+    }
+}, 30000);
+</script>
+
+<script>
+/* ===== HAK NILAI MAPEL: wali kelas hanya MELIHAT mapel yang punya guru mapel ===== */
+const pnMapelTerkunci = (m) => currentRole === 'guru_kelas' && Array.isArray(db.mapelGuru) && db.mapelGuru.includes(m);
+const PN_KUNCI_PESAN = 'Mapel ini diampu guru mapel. Wali kelas hanya dapat melihat nilai dan CP-TP-nya.';
+['pnSet', 'pnAddCp', 'pnCpText', 'pnDelCp', 'pnAddTp', 'pnTpText', 'pnDelTp', 'pnImpor', 'pnProsesSalin', 'pnOpenSalin', 'pnOpenKolektif', 'pnKolApply'].forEach((n) => {
+    const f = window[n]; if (typeof f !== 'function') return;
+    window[n] = function () { if (pnMapelTerkunci(pnS.mapel)) { alert(PN_KUNCI_PESAN); return; } return f.apply(this, arguments); };
+});
 </script>
 
 <script>
@@ -4817,7 +4948,7 @@ async function gantiTampilan(val) {
                 if (dirty) await runSync(false);                       // simpan dulu perubahan yang belum terkirim
                 const res = await Promise.all(fresh.map((t) => fetchAll(t, kid)));
                 if (kid !== activeKelasId || vs !== viewSem || seq !== loadSeq) return false;   // kelas/semester sudah berganti
-                const rows = {}; fresh.forEach((t, i) => { rows[t] = res[i]; });
+                const rows = {}; fresh.forEach((t, i) => { rows[t] = res[i]; catatBase(t, res[i]); });
                 applyLazyRows(rows);
                 const S = makeSnapshot(toRows(db));
                 fresh.forEach((t) => { snapshot[t] = S[t]; lazyDone.add(t); });
@@ -4857,8 +4988,11 @@ async function gantiTampilan(val) {
         const lazyNow = (typeof activeTab !== 'undefined') ? tabLazy(activeTab) : [];
         const skip = new Set(lazySet().filter((t) => !lazyNow.includes(t)));       // tabel yang menunggu menu dibuka
         const waliP = (me.role === 'admin' || me.role === 'kepsek') ? sb.from('profiles').select('nama,nip').in('role', ['guru_kelas', 'admin']).eq('kelas_id', kelasId).order('role').limit(1) : null;
-        const [res, waliRes] = await Promise.all([Promise.all(TABLES.map((t) => (skip.has(t) ? [] : fetchAll(t, kelasId)))), waliP]);
+        const safeRpc = (n, a) => { try { return Promise.resolve(sb.rpc(n, a)).then((r) => r, () => ({ data: null })); } catch (e) { return Promise.resolve({ data: null }); } };
+        const guruP = me.role === 'guru_kelas' ? safeRpc('mapel_ada_guru', { p_kelas: kelasId }) : null;   // mapel yang diampu guru mapel (untuk mengunci tampilan wali kelas)
+        const [res, waliRes, guruRes] = await Promise.all([Promise.all(TABLES.map((t) => (skip.has(t) ? [] : fetchAll(t, kelasId)))), waliP, guruP]);
         const rows = {}; TABLES.forEach((t, i) => { rows[t] = res[i]; });
+        baseTs = {}; TABLES.forEach((t) => { if (!skip.has(t) && tableNeeded(t)) catatBase(t, rows[t]); });   // versi tiap baris saat dimuat
 
         let wali = { nama: me.nama, nip: me.nip };
         if (waliP) { const data = waliRes && waliRes.data; wali = (data && data[0]) ? data[0] : { nama: '', nip: '' }; }
@@ -4871,6 +5005,7 @@ async function gantiTampilan(val) {
 
         db = {
             config: buildConfig(wali, kelasNama),
+            mapelGuru: (guruRes && Array.isArray(guruRes.data)) ? guruRes.data : [],
             siswa: rows.siswa.map(mapSiswa), presensi: presensi, hafalan: hafalan,
             perilaku: rows.perilaku.map(mapPerilaku), perkembangan: rows.perkembangan.map(mapPerkembangan),
             agenda: rows.agenda.map((r) => mapAgendaRow(r, kelasNama)),
@@ -4898,6 +5033,7 @@ async function gantiTampilan(val) {
         selectedSiswaCetakId = null;
         snapshot = makeSnapshot(toRows(db));
         lazyDone = new Set(lazySet().filter((t) => !skip.has(t)));
+        if (typeof markSynced === 'function') markSynced();
         console.info(`[Lentera] kelas dimuat ${Math.round(performance.now() - T0)} ms (${TABLES.filter((t) => tableNeeded(t) && !skip.has(t)).length} tabel, ${skip.size} menunggu menu dibuka)`);
     }
 
@@ -4936,7 +5072,7 @@ async function gantiTampilan(val) {
     async function changeKelasAktif(id) {
         if (!id || id === activeKelasId) return;
         try {
-            if (dirty) await runSync(false);
+            if (!(await bolehLanjut('pindah kelas'))) { populateKelasSelect(); return; }
             setSS('LENTERA_KELAS', id);
             await loadKelasData(id);
             populateKelasSelect(); applyConfigToUI(); renderAll(); hideDeniedButtons();
@@ -5044,7 +5180,12 @@ async function gantiTampilan(val) {
 
     async function handleLogout() {
         if (!confirm('Yakin ingin keluar dari sistem?')) return;
-        try { if (dirty && currentRole !== 'siswa') await runSync(false); } catch (e) {}
+        if (me && currentRole !== 'siswa' && !(await flushSync())) {
+            const n = countPending();
+            if (syncAuthFail) { if (!confirm(`Sesi login berakhir dan ${n} perubahan tidak bisa dikirim. Keluar akan MEMBUANG perubahan tersebut. Tetap keluar?`)) return; }
+            else { alert(`Tidak bisa keluar: masih ada ${n} perubahan yang belum terkirim ke server.\n\nSambungkan internet lalu klik "Sinkron Sekarang" (alasan penolakan, jika ada, tampil di kartu Sinkronisasi Data). Perangkat ini belum menyimpan data tanpa internet, jadi keluar sekarang akan menghilangkan perubahan.`); return; }
+        }
+        syncRejected = {}; syncKonflik = {}; syncNetFail = false; syncAuthFail = false; dirty = false;
         try { if (sb) await sb.auth.signOut(); } catch (e) {}
         delSS('LENTERA_SISWA'); delSS('LENTERA_KELAS');
         me = null; portalCred = null; activeKelasId = null; db = emptyDb(); snapshot = {}; viewTaId = null; viewSem = 'Ganjil'; delSS('LENTERA_PERIODE');
@@ -5138,6 +5279,7 @@ async function gantiTampilan(val) {
         if (tabId === 'lnum') renderLN();
         hideDeniedButtons();
         lazyTab(tabId);
+        syncSetUI();
     };
 
     function applyConfigToUI() {
@@ -5203,7 +5345,18 @@ async function gantiTampilan(val) {
         syncTimer = setTimeout(() => runSync(!!showToast), showToast ? 0 : 500);
     }
 
-    async function pushChanges() {
+    /* ---------- Sinkronisasi: status, pengaman, perubahan yang ditolak tetap disimpan ---------- */
+    const TABEL_NAMA = { siswa: 'Data siswa', presensi: 'Presensi', hafalan: 'Hafalan', perilaku: 'Catatan perilaku', perkembangan: 'Catatan perkembangan', agenda: 'Jurnal agenda', nilai: 'Nilai (lama)', perangkat: 'Perangkat ajar', saran: 'Saran', asesmen_ln: 'Literasi & numerasi', cp_tp_tingkat: 'CP & TP', penilaian: 'Penilaian', presensi_mapel: 'Presensi mapel', agenda_mapel: 'Agenda mapel', libur_akademik: 'Libur akademik', rapor: 'Isian rapor', rapor_kelas: 'Pengaturan rapor' };
+    let syncRejected = {}, syncNetFail = false, syncAuthFail = false, syncAlertSig = '';
+    const isNetErr = (e) => !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(String((e && e.message) || e || ''));
+    function alasanError(e) {
+        const c = e && e.code, m = String((e && e.message) || e || '');
+        if (c === '42501' || /row-level security|permission/i.test(m)) return 'Tidak punya izin mengubah data ini.';
+        if (c === '23505') return 'Data ganda (mis. NISN sudah terdaftar di kelas lain).';
+        if (c === '23503') return 'Data terkait tidak ditemukan (mis. siswa sudah dihapus).';
+        return m || 'Ditolak server.';
+    }
+    function diffRows() {
         const R = toRows(db), up = {}, del = {};
         TABLES.forEach((t) => {
             const cur = {}; R[t].forEach((r) => { cur[keyOf(t, r)] = r; });
@@ -5211,59 +5364,171 @@ async function gantiTampilan(val) {
             up[t] = Object.keys(cur).filter((k) => !old[k] || old[k].j !== JSON.stringify(cur[k])).map((k) => cur[k]);
             del[t] = Object.keys(old).filter((k) => !(k in cur)).map((k) => old[k].r);
         });
+        return { R: R, up: up, del: del };
+    }
+    function countPending() {
+        if (!activeKelasId || !me) return 0;
+        try { const { up, del } = diffRows(); return TABLES.reduce((n, t) => n + up[t].length + del[t].length, 0); } catch (e) { return 0; }
+    }
+    /* ---------- Anti-timpa: setiap baris punya versi (updated_at) dari server ---------- */
+    const EPOCH_TS = '1970-01-01T00:00:00+00:00';
+    let baseTs = {}, konflikOn = null, syncKonflik = {};
+    function catatBase(t, rs) { const m = {}; (rs || []).forEach((r) => { if (r && r.updated_at) m[keyOf(t, r)] = r.updated_at; }); baseTs[t] = m; }
+    async function ambilBarisServer(t, rows) {
+        const out = {}; if (!rows.length) return out;
+        let q = sb.from(t).select('*');
+        PK[t].forEach((c) => { q = q.in(c, [...new Set(rows.map((r) => r[c]))]); });
+        const { data, error } = await q; if (error) throw error;
+        (data || []).forEach((r) => { out[keyOf(t, r)] = r; });
+        return out;
+    }
+    /* Kirim perubahan. Tabel yang ditolak/gagal TIDAK menghentikan tabel lain; baris yang bentrok tidak ditimpa. */
+    async function pushChanges() {
+        const { R, up, del } = diffRows(), S = makeSnapshot(R), fails = {}, konflik = {};
+        const mark = (t, e) => { const net = isNetErr(e); fails[t] = { alasan: net ? 'Tidak ada koneksi internet.' : alasanError(e), jumlah: up[t].length + del[t].length, net: net }; };
+        const simpan = (t, r) => { snapshot[t] = snapshot[t] || {}; const k = keyOf(t, r); if (S[t][k]) snapshot[t][k] = S[t][k]; };
+        const upsertChunk = async (t, rows) => {
+            const dgn = konflikOn !== false;
+            const payload = dgn ? rows.map((r) => Object.assign({}, r, { base_ts: (baseTs[t] && baseTs[t][keyOf(t, r)]) || EPOCH_TS })) : rows;
+            let q = sb.from(t).upsert(payload, { onConflict: PK[t].join(',') });
+            if (dgn) q = q.select(PK[t].concat('updated_at').join(','));
+            const { data, error } = await q;
+            if (error) {
+                if (dgn && /base_ts|updated_at|PGRST204|schema cache/i.test(`${error.code} ${error.message}`)) { konflikOn = false; return upsertChunk(t, rows); }   // database belum diberi kolom versi
+                throw error;
+            }
+            if (dgn) { konflikOn = true; baseTs[t] = baseTs[t] || {}; (data || []).forEach((d) => { if (d.updated_at) baseTs[t][keyOf(t, d)] = d.updated_at; }); }
+        };
+        const kirim = async (t, rows) => {          // bila ada yang bentrok, bagi dua sampai ketemu baris penyebabnya
+            try { await upsertChunk(t, rows); rows.forEach((r) => simpan(t, r)); }
+            catch (e) {
+                if (e && e.code === 'P0409') {
+                    if (rows.length > 1) { const m = rows.length >> 1; await kirim(t, rows.slice(0, m)); await kirim(t, rows.slice(m)); }
+                    else (konflik[t] = konflik[t] || []).push({ jenis: 'ubah', key: keyOf(t, rows[0]), local: rows[0] });
+                } else throw e;
+            }
+        };
         for (const t of TABLES) {
-            for (let i = 0; i < up[t].length; i += 500) {
-                const { error } = await sb.from(t).upsert(up[t].slice(i, i + 500), { onConflict: PK[t].join(',') });
-                if (error) throw error;
-            }
+            if (!up[t].length) continue;
+            try { for (let i = 0; i < up[t].length; i += 500) await kirim(t, up[t].slice(i, i + 500)); } catch (e) { mark(t, e); }
         }
+        const hapusPK = async (t, rows) => {
+            if (PK[t].length === 1) { const { error } = await sb.from(t).delete().in(PK[t][0], rows.map((r) => r[PK[t][0]])); if (error) throw error; }
+            else {
+                const rs = await Promise.all(rows.map((r) => { let q = sb.from(t).delete(); PK[t].forEach((c) => { q = q.eq(c, r[c]); }); return q; }));
+                const bad = rs.find((x) => x.error); if (bad) throw bad.error;
+            }
+        };
         for (const t of TABLES.slice().reverse()) {
-            const rows = del[t]; if (!rows.length) continue;
-            if (PK[t].length === 1) {
-                for (let i = 0; i < rows.length; i += 200) {
-                    const { error } = await sb.from(t).delete().in(PK[t][0], rows.slice(i, i + 200).map((r) => r[PK[t][0]]));
-                    if (error) throw error;
+            const rows = del[t]; if (!rows.length || fails[t]) continue;
+            try {
+                for (let i = 0; i < rows.length; i += 100) {
+                    const chunk = rows.slice(i, i + 100); let aman = chunk;
+                    if (konflikOn !== false) {          // jangan hapus baris yang sudah diubah orang lain sejak dimuat
+                        let server = null; try { server = await ambilBarisServer(t, chunk); } catch (e) { server = null; }
+                        if (server) {
+                            aman = [];
+                            chunk.forEach((r) => {
+                                const k = keyOf(t, r), sv = server[k], base = baseTs[t] && baseTs[t][k];
+                                if (!sv) { delete snapshot[t][k]; return; }
+                                if (base && sv.updated_at && sv.updated_at !== base) (konflik[t] = konflik[t] || []).push({ jenis: 'hapus', key: k, row: r, server: sv });
+                                else aman.push(r);
+                            });
+                        }
+                    }
+                    if (aman.length) { await hapusPK(t, aman); aman.forEach((r) => { const k = keyOf(t, r); delete snapshot[t][k]; if (baseTs[t]) delete baseTs[t][k]; }); }
                 }
-            } else {
-                for (let i = 0; i < rows.length; i += 20) {
-                    const rs = await Promise.all(rows.slice(i, i + 20).map((r) => {
-                        let q = sb.from(t).delete(); PK[t].forEach((c) => { q = q.eq(c, r[c]); }); return q;
-                    }));
-                    const bad = rs.find((x) => x.error); if (bad) throw bad.error;
-                }
-            }
+            } catch (e) { mark(t, e); }
         }
-        snapshot = makeSnapshot(R);
+        TABLES.forEach((t) => { if (!fails[t] && !(konflik[t] && konflik[t].length)) snapshot[t] = S[t]; });
+        for (const t of Object.keys(konflik)) {          // ambil versi server agar bisa ditampilkan
+            const rs = konflik[t].filter((x) => x.jenis === 'ubah').map((x) => x.local);
+            if (rs.length) { try { const sv = await ambilBarisServer(t, rs); konflik[t].forEach((x) => { if (x.jenis === 'ubah') x.server = sv[x.key]; }); } catch (e) { /* tampil tanpa versi server */ } }
+        }
+        return { fails: fails, konflik: konflik };
+    }
+    const waitIdle = async () => { for (let i = 0; i < 100 && syncing; i++) await new Promise((r) => setTimeout(r, 200)); };
+
+    /* Pasang data satu tabel dari server ke db (dipakai untuk "pakai versi server") */
+    function terapkanTabel(t, rs) {
+        const kn = (kelasList.find((k) => k.id === activeKelasId) || {}).nama || '', gm = isGM(), o = {};
+        switch (t) {
+            case 'siswa': { let s = rs.map(mapSiswa); if (gm && (me.mapel || '').indexOf('pabp_') === 0) s = s.filter((x) => String(x.agama || '').toLowerCase() === me.mapel.slice(5)); db.siswa = s; break; }
+            case 'presensi': if (!gm) { rs.forEach((r) => { (o[r.tanggal] = o[r.tanggal] || {})[r.siswa_id] = { status: r.status, ket: r.ket || '' }; }); db.presensi = o; } break;
+            case 'presensi_mapel': if (gm) { rs.filter((r) => r.mapel === me.mapel).forEach((r) => { (o[r.tanggal] = o[r.tanggal] || {})[r.siswa_id] = { status: r.status, ket: r.ket || '' }; }); db.presensi = o; } break;
+            case 'hafalan': rs.forEach((r) => { o[r.siswa_id] = r.nilai; }); db.hafalan = o; break;
+            case 'nilai': { const n = { Ganjil: {}, Genap: {} }; rs.forEach((r) => { (n[r.semester] = n[r.semester] || {})[r.siswa_id] = r.data; }); db.nilai = n; break; }
+            case 'perilaku': db.perilaku = rs.map(mapPerilaku); break;
+            case 'perkembangan': db.perkembangan = rs.map(mapPerkembangan); break;
+            case 'agenda': if (!gm) db.agenda = rs.map((r) => mapAgendaRow(r, kn)); break;
+            case 'agenda_mapel': if (gm) db.agenda = rs.filter((r) => r.mapel_key === me.mapel).map((r) => mapAgendaRow(r, kn)); break;
+            case 'perangkat': db.perangkat = rs.map(mapPerangkatRow); break;
+            case 'saran': db.saran = rs.map(mapSaran); break;
+            case 'asesmen_ln': db.ln = lnDariRows(rs); break;
+            case 'libur_akademik': rs.forEach((r) => { o[String(r.tanggal).slice(0, 10)] = r.ket || ''; }); db.libur = o; break;
+            case 'rapor': rs.forEach((r) => { o[r.siswa_id] = r.data || {}; }); db.rapor = o; break;
+            case 'rapor_kelas': db.raporKelas = (rs[0] && rs[0].data) || {}; break;
+            case 'cp_tp_tingkat': db.cptp = rs.map((r) => ({ id: Number(r.id), mapel: r.mapel, cp: r.cp || '', tps: r.tps || [], urut: r.urut || 0 })); break;
+            case 'penilaian': rs.forEach((r) => { ((o[r.mapel] = o[r.mapel] || {})[r.siswa_id]) = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; }); db.pn = o; break;
+        }
     }
 
     async function runSync(showToast) {
-        if (syncing) { pendingSync = true; return; }
-        syncing = true;
+        if (syncing) { pendingSync = true; return false; }
+        syncing = true; let ok = false;
         try {
-            await pushChanges();
-            showSyncStatus('saved'); showSyncDetail('');
-            if (!pendingSync) dirty = false;
-            if (showToast) alert('Data berhasil tersimpan ke Lentera Kelas.');
+            if (!navigator.onLine) { syncNetFail = true; showSyncStatus('error'); showSyncDetail('Tidak ada koneksi internet'); return false; }
+            const { data: sess } = await sb.auth.getSession();          // pastikan sesi login masih berlaku sebelum mengirim
+            if (!(sess && sess.session)) {
+                syncAuthFail = true; showSyncStatus('error'); showSyncDetail('Sesi login berakhir');
+                if (!window.__syncBusy) alert('Sesi login Anda sudah berakhir, perubahan belum bisa dikirim.\n\nJangan tutup halaman ini dulu. Klik "Keluar", lalu masuk kembali.');
+                return false;
+            }
+            syncAuthFail = false;
+            const res = await pushChanges(), fails = res.fails, ks = Object.keys(fails);
+            syncRejected = {}; syncNetFail = false; syncKonflik = {};
+            ks.forEach((t) => { if (fails[t].net) syncNetFail = true; else syncRejected[t] = fails[t]; });
+            Object.keys(res.konflik).forEach((t) => { if (res.konflik[t].length) syncKonflik[t] = res.konflik[t]; });
+            const rej = Object.keys(syncRejected), kon = Object.keys(syncKonflik);
+            if (!ks.length && !kon.length) {
+                showSyncStatus('saved'); showSyncDetail(''); syncAlertSig = ''; ok = true;
+                if (!pendingSync) dirty = false;
+                if (showToast) alert('Data berhasil tersimpan ke Lentera Kelas.');
+            } else {
+                showSyncStatus('error'); showSyncDetail(ks.map((t) => TABEL_NAMA[t] + ': ' + fails[t].alasan).concat(kon.map((t) => TABEL_NAMA[t] + ': bentrok')).join(' | '));
+                const sig = rej.join(',') + '|' + rej.map((t) => syncRejected[t].alasan).join(',') + '|' + kon.map((t) => t + syncKonflik[t].length).join(',');
+                if ((rej.length || kon.length) && sig !== syncAlertSig && !window.__syncBusy) {
+                    syncAlertSig = sig;
+                    alert((kon.length ? 'DATA BENTROK dengan perubahan dari perangkat lain, tidak ditimpa:\n\n' + kon.map((t) => '• ' + TABEL_NAMA[t] + ' (' + syncKonflik[t].length + ' baris)').join('\n') + '\n\nPilih versi yang dipakai di kartu "Sinkronisasi Data".\n\n' : '')
+                        + (rej.length ? 'Sebagian perubahan DITOLAK server, tetapi tetap disimpan di layar:\n\n' + rej.map((t) => '• ' + TABEL_NAMA[t] + ' (' + syncRejected[t].jumlah + ' perubahan): ' + syncRejected[t].alasan).join('\n') : ''));
+                }
+            }
         } catch (err) {
             console.error('Gagal sinkron:', err);
-            showSyncStatus('error');
-            const denied = err && (err.code === '42501' || /row-level security|permission/i.test(err.message || ''));
-            showSyncDetail((denied ? 'Tidak ada izin mengubah data ini. ' : '') + (err.message || err));
-            if (err && err.code === '23505') {
-                alert('Gagal menyimpan: ada NISN yang sudah terdaftar di kelas lain. Periksa NISN pada data siswa.');
-            } else if (denied) {
-                alert('Perubahan ditolak: Anda tidak memiliki izin mengubah data tersebut. Data akan dimuat ulang.');
-                dirty = false;
-                try { await loadKelasData(activeKelasId); renderAll(); hideDeniedButtons(); } catch (e) {}
-            } else if (showToast) {
-                alert('Gagal menyimpan: ' + (err.message || err) + '\nPerubahan tetap ada di layar. Klik indikator "Gagal Sync" untuk mencoba lagi.');
-            }
+            syncNetFail = isNetErr(err); showSyncStatus('error'); showSyncDetail(String((err && err.message) || err));
+            if (showToast) alert('Gagal menyimpan: ' + ((err && err.message) || err) + '\nPerubahan tetap ada di layar.');
         } finally {
             syncing = false;
             if (pendingSync) { pendingSync = false; syncToCloud(false); }
+            if (typeof syncSetUI === 'function') syncSetUI();
         }
+        return ok;
     }
-    window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+    /* true bila TIDAK ada lagi perubahan yang belum terkirim */
+    async function flushSync() {
+        clearTimeout(syncTimer); await waitIdle();
+        if (countPending() > 0) { await runSync(false); await waitIdle(); }
+        const bersih = countPending() === 0; if (bersih) dirty = false;
+        return bersih;
+    }
+    async function bolehLanjut(aksi, butuhOnline) {
+        if (!me || currentRole === 'siswa') return true;
+        if (butuhOnline && !navigator.onLine) { alert(`Tidak bisa ${aksi}: butuh koneksi internet.`); return false; }
+        if (await flushSync()) return true;
+        alert(`Tidak bisa ${aksi}: masih ada ${countPending()} perubahan yang belum terkirim ke server.\n\nSinkronkan dulu lewat kartu "Sinkronisasi Data" (alasan penolakan, jika ada, tampil di sana), lalu coba lagi.`);
+        return false;
+    }
+    window.addEventListener('beforeunload', (e) => { if (dirty || countPending() > 0) { e.preventDefault(); e.returnValue = ''; } });   // jangan tutup halaman bila ada perubahan belum terkirim
 
     /* ---------- ringkasan sekolah (Kepsek & Admin) ---------- */
     async function loadRingkasanSekolah() {
@@ -5501,7 +5766,7 @@ async function gantiTampilan(val) {
         const [t, sm] = String(v).split('|');
         if (!t || !SEMESTERS.includes(sm)) return;
         try {
-            if (dirty) await runSync(false);
+            if (!(await bolehLanjut('mengganti periode', true))) { populatePeriodeSelect(); return; }
             const prev = (kelasList.find((k) => k.id === activeKelasId) || {}).nama;
             viewTaId = t; viewSem = sm; setSS('LENTERA_PERIODE', v);
             await muatPeriode(prev);
@@ -5519,6 +5784,7 @@ async function gantiTampilan(val) {
     async function adminGantiSemester() {
         const baru = semAktif === 'Ganjil' ? 'Genap' : 'Ganjil';
         if (!confirm(`Pindah ke Semester ${baru}?\n\nData Semester ${semAktif} tetap tersimpan sebagai arsip (hanya dibaca) dan dapat diunduh. Guru mulai mengisi data Semester ${baru} dari kosong.`)) return;
+        if (!(await bolehLanjut('mengganti semester', true))) return;
         const { error } = await sb.from('sekolah_config').update({ semester: baru }).eq('id', 1);
         if (error) return alert('Gagal: ' + error.message);
         try { if (dirty) await runSync(false); await loadSekolahConfig(); viewTaId = taAktifId; viewSem = semAktif; setSS('LENTERA_PERIODE', `${viewTaId}|${viewSem}`);
@@ -5550,7 +5816,7 @@ async function gantiTampilan(val) {
         const peta = Array.from(document.querySelectorAll('#ta-peta input[data-dari]')).map((i) => ({ dari: i.dataset.dari, ke: i.value.trim() }));
         if (!confirm(`Mulai Tahun Ajaran ${nama}?\n\n• ${peta.filter((p) => p.ke).length} kelas baru dibuat dan siswanya disalin.\n• Semester aktif menjadi Ganjil.\n• Data ${taNama(taAktifId)} tetap utuh sebagai arsip.`)) return;
         try {
-            if (dirty) await runSync(false);
+            if (!(await bolehLanjut('memulai tahun ajaran baru', true))) return;
             const { data, error } = await sb.rpc('mulai_tahun_ajaran', { p_nama: nama, p_peta: peta, p_ikutkan_wali: $('ta-ikut-wali').checked });
             if (error) throw error;
             closeModalTA();
