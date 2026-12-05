@@ -304,6 +304,10 @@
                                 <i class="fa-solid fa-calculator w-5"></i>
                                 <span>Hafalan Perkalian</span>
                             </button>
+                            <button onclick="switchTab('hafagama')" id="nav-hafagama" data-roles="guru_mapel" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                                <i class="fa-solid fa-hands-praying w-5"></i>
+                                <span>Catatan Hafalan Agama</span>
+                            </button>
                             
                             
                             <button onclick="switchTab('perangkat')" id="nav-perangkat" data-roles="admin,kepsek,guru_kelas,guru_mapel" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
@@ -860,6 +864,7 @@
                 <section id="tab-nilai" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Penilaian Mata Pelajaran</h2><p class="text-xs text-slate-500">Pilih mapel, CP, lalu TP yang ingin diisi nilainya. Data tersimpan otomatis ke Supabase.</p></div><div id="pn-box" class="space-y-4"></div></section>
                 <section id="tab-cptp" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Input CP &amp; TP</h2><p class="text-xs text-slate-500">Susun Capaian Pembelajaran (CP) dan Tujuan Pembelajaran (TP) per mata pelajaran. Berlaku untuk semester yang sedang dibuka.</p></div><div id="cptp-box" class="space-y-4"></div></section>
                 <section id="tab-rapor" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Rapor Semester</h2><p class="text-xs text-slate-500">Lengkapi kokurikuler, ekstrakurikuler, catatan wali kelas, dan tanggapan orang tua. Nilai dan capaian kompetensi terisi otomatis dari menu Penilaian.</p></div><div id="rapor-box" class="space-y-4"></div></section>
+                <section id="tab-hafagama" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Catatan Hafalan Agama</h2><p class="text-xs text-slate-500">Catat hafalan surah/ayat, bacaan, dan doa tiap siswa dengan rubrik skor 1–4. Daftar hafalan menyesuaikan agama dan tingkat kelas, dan bisa ditambah lewat pilihan &quot;Lainnya&quot;.</p></div><div id="hafagama-box" class="space-y-4"></div></section>
                 <section id="tab-perangkat" class="tab-content hidden space-y-4 sm:space-y-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm">
                         <div>
@@ -1500,16 +1505,16 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
-                        <input type="text" id="agenda-mapel" placeholder="IPAS / Matematika" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                        <select id="agenda-mapel" required onchange="agendaMapelDipilih()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-600 mb-1">Materi Pembelajaran</label>
-                        <input type="text" id="agenda-materi" placeholder="Sistem Pernapasan pada Manusia" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                        <input type="text" id="agenda-materi" list="agenda-materi-list" oninput="agendaMateriDipilih()" onchange="agendaMateriDipilih()" placeholder="Sistem Pernapasan pada Manusia" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"><datalist id="agenda-materi-list"></datalist>
                     </div>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1">Tujuan Pembelajaran</label>
-                    <textarea id="agenda-tujuan" placeholder="Murid dapat menjelaskan organ dan fungsi sistem pernapasan." required rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5"></textarea>
+                    <textarea id="agenda-tujuan" oninput="this.dataset.auto=''" placeholder="Murid dapat menjelaskan organ dan fungsi sistem pernapasan." required rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5"></textarea>
                 </div>
                 
                 <div>
@@ -2051,6 +2056,7 @@
             if (tabId === 'cetak') renderCetak('presensi');
             if (tabId === 'nilai') pnRender();
             if (tabId === 'rapor') rpRender();
+            if (tabId === 'hafagama') haRender();
             if (tabId === 'cptp') pnRenderCp();
         }
 
@@ -2338,6 +2344,11 @@
         function renderSaranList() {
             const container = document.getElementById('container-saran-list');
             container.innerHTML = '';
+            if (currentRole !== 'siswa' && (db.saran || []).length) {
+                const bar = document.createElement('div'); bar.className = 'flex justify-end';
+                bar.innerHTML = '<button onclick="deleteSemuaSaran()" class="text-[11px] font-bold text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash mr-1"></i>Hapus semua kritik &amp; saran</button>';
+                container.appendChild(bar);
+            }
 
             let list = db.saran || [];
             if (currentRole === 'siswa') {
@@ -2370,7 +2381,7 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${item.kategori}</span>
                             <span class="font-bold text-slate-800 text-xs">${item.namaOrtu} (Ortu ${s.nama})</span>
                         </div>
-                        <span class="text-[10px] text-slate-400">${item.tgl}</span>
+                        <div class="flex items-center gap-2"><span class="text-[10px] text-slate-400">${item.tgl}</span>${currentRole !== 'siswa' ? `<button onclick="deleteSaran(${item.id})" class="text-rose-500 hover:text-rose-700 text-xs" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}</div>
                     </div>
                     <p class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">${item.pesan}</p>
                     
@@ -2697,7 +2708,10 @@
             if (!container) return;
             container.innerHTML = '';
             
-            const list = (perkembanganPresets[aspect] && perkembanganPresets[aspect][level]) ? perkembanganPresets[aspect][level] : [];
+            const khusus = (typeof pnPresetKelas === 'function') ? pnPresetKelas(aspect, level) : null;   // literasi & numerasi menyesuaikan tingkat kelas
+            const list = khusus || ((perkembanganPresets[aspect] && perkembanganPresets[aspect][level]) ? perkembanganPresets[aspect][level] : []);
+            const lab = [...container.parentElement.children].find((el) => /^Pilihan Cepat/.test(el.textContent.trim()));
+            if (lab) { const t = rpTingkat((db.config || {}).kelas); lab.textContent = 'Pilihan Cepat Deskripsi (Berdasarkan Level' + (khusus && t ? ' • Kelas ' + t + ' / Fase ' + (t <= 2 ? 'A' : t <= 4 ? 'B' : 'C') : '') + '):'; }
             list.forEach(text => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -3946,10 +3960,14 @@ function pnRenderCp() {
         <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-indigo-800 bg-indigo-50 px-3 py-1 rounded-full">CP ${i + 1}</span>
         <button onclick="pnDelCp(${c.id})" class="text-red-500 hover:text-red-700 text-xs"><i class="fa-solid fa-trash"></i> Hapus CP</button></div>
         <textarea rows="3" ${dis} placeholder="Tulis Capaian Pembelajaran, mis. memahami dan menyelesaikan operasi hitung bilangan cacah sampai 10.000" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" onchange="pnCpText(${c.id},this)">${pnEsc(c.cp)}</textarea>
-        <div class="space-y-2">${c.tps.map((t, j) => `<div class="flex items-center gap-2"><span class="text-[11px] font-bold text-slate-500 w-10 shrink-0">TP ${j + 1}</span>
-            <input type="text" ${dis} value="${pnEsc(t.t)}" placeholder="Tujuan pembelajaran" class="flex-1 min-w-0 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" onchange="pnTpText(${c.id},${t.id},this)">
-            <button onclick="pnDelTp(${c.id},${t.id})" class="text-red-400 hover:text-red-600 text-xs px-1"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}</div>
-        <button onclick="pnAddTp(${c.id})" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900"><i class="fa-solid fa-plus mr-1"></i> Tambah TP</button></div>`).join('') ||
+        <div class="space-y-2">${c.tps.map((t, j) => `<div class="flex items-start gap-2"><span class="text-[11px] font-bold text-slate-500 w-10 shrink-0 pt-2">TP ${j + 1}</span>
+            <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" ${dis} value="${pnEsc(t.t)}" placeholder="Tujuan pembelajaran" class="min-w-0 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" onchange="pnTpText(${c.id},${t.id},this)">
+            <input type="text" ${dis} value="${pnEsc(t.materi || '')}" placeholder="Materi ajar (muncul di Jurnal KBM)" class="min-w-0 border border-emerald-200 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-300" onchange="pnTpMateri(${c.id},${t.id},this)"></div>
+            <button onclick="pnDelTp(${c.id},${t.id})" class="text-red-400 hover:text-red-600 text-xs px-1 pt-2"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1"><button onclick="pnAddTp(${c.id})" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900"><i class="fa-solid fa-plus mr-1"></i> Tambah TP</button>
+        <div class="flex flex-wrap gap-2"><button onclick="pnSimpanCp(${c.id}, false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan CP</button>
+        <button onclick="pnSimpanCp(${c.id}, true)" class="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-slate-800 text-white text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Simpan &amp; Tambah CP Baru</button></div></div></div>`).join('') ||
         '<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada CP untuk mapel ini. Klik <b>Tambah CP</b> atau tempel sekaligus di bawah.</div>';
     h += `<details class="bg-white/95 p-4 rounded-3xl border border-slate-200/70 shadow-sm"><summary class="text-xs font-bold text-indigo-800 cursor-pointer">Cara cepat: tempel banyak CP &amp; TP sekaligus (dari Word/Excel)</summary>
         <p class="text-[11px] text-slate-500 mt-2">Awali baris CP dengan <b>CP:</b> dan baris TP dengan <b>TP:</b> (nomor boleh ditulis). Contoh:<br><code>CP: Memahami bilangan cacah sampai 10.000<br>TP: Membaca dan menulis bilangan cacah<br>TP: Membandingkan bilangan cacah</code></p>
@@ -3957,7 +3975,7 @@ function pnRenderCp() {
         <button onclick="pnImpor()" class="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">Tambahkan ke ${pnMapelNama(pnS.mapel)}</button></details>`;
     if (kunci) h = `<div class="p-3 rounded-2xl bg-slate-100 border border-slate-300 text-xs text-slate-700">🔒 ${PN_KUNCI_PESAN}</div>` + h;
     box.innerHTML = h;
-    if (kunci) box.querySelectorAll('button[onclick^="pnAddCp"],button[onclick^="pnDelCp"],button[onclick^="pnAddTp"],button[onclick^="pnDelTp"],button[onclick^="pnOpenSalin"],button[onclick^="pnImpor"]').forEach((b) => b.classList.add('hidden'));
+    if (kunci) box.querySelectorAll('button[onclick^="pnSimpanCp"],button[onclick^="pnAddCp"],button[onclick^="pnDelCp"],button[onclick^="pnAddTp"],button[onclick^="pnDelTp"],button[onclick^="pnOpenSalin"],button[onclick^="pnImpor"]').forEach((b) => b.classList.add('hidden'));
 }
 function pnAddCp() { (db.cptp = db.cptp || []).push({ id: pnId(), mapel: pnS.mapel, cp: '', tps: [{ id: pnId(), t: '' }], urut: 0 }); pnRenderCp(); syncToCloud(); }
 function pnCpText(id, el) { const c = db.cptp.find((x) => x.id === id); if (c) { c.cp = el.value.trim(); syncToCloud(); } }
@@ -4654,23 +4672,201 @@ const syncAktif = () => !!me && currentRole !== 'siswa' && !!activeKelasId;
 window.addEventListener('online', () => { syncSetUI(); if (syncAktif() && countPending() > 0) runSync(false); });
 window.addEventListener('offline', () => { syncSetUI(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && syncAktif() && navigator.onLine && countPending() > 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length) runSync(false); });
-let syncLastRefresh = Date.now();
+let syncLastRefresh = Date.now(), syncAktivitas = Date.now();   // hemat kuota data: ambil data terbaru hanya bila guru benar-benar sedang memakai aplikasi
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => window.addEventListener(ev, () => { syncAktivitas = Date.now(); }, { passive: true }));
 setInterval(() => {
     if (!syncAktif() || syncing || window.__syncBusy) return;
     syncSetUI();
     if (navigator.onLine && countPending() > 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length) { runSync(false); return; }
     const sibuk = document.hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || [...document.querySelectorAll('[id^="modal-"]')].some((m) => !m.classList.contains('hidden') && m.offsetParent !== null);
-    if (navigator.onLine && !sibuk && countPending() === 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length && Date.now() - syncLastRefresh > 5 * 60 * 1000) {
+    if (navigator.onLine && !sibuk && countPending() === 0 && !Object.keys(syncRejected).length && !Object.keys(syncKonflik).length && Date.now() - syncLastRefresh > 15 * 60 * 1000 && Date.now() - syncAktivitas < 10 * 60 * 1000) {
         syncLastRefresh = Date.now(); window.__syncBusy = true; syncRefresh().catch(() => {}).finally(() => { window.__syncBusy = false; syncSetUI(); });
     }
 }, 30000);
 </script>
 
 <script>
+let haTersedia = true;   // tabel hafalan_agama tersedia di database
+/* ===== SARAN: HAPUS (wali kelas) ===== */
+function deleteSaran(id) {
+    if (!confirm('Hapus kritik/saran ini?')) return;
+    db.saran = db.saran.filter((s) => s.id !== id);
+    renderSaranList(); renderDashboardStats(); syncToCloud();
+}
+function deleteSemuaSaran() {
+    if (!db.saran.length) return;
+    if (!confirm(`Hapus SEMUA kritik dan saran (${db.saran.length} pesan)? Tindakan ini tidak bisa dibatalkan.`)) return;
+    db.saran = []; renderSaranList(); renderDashboardStats(); syncToCloud();
+}
+
+/* ===== CP & TP: materi ajar per TP + tombol Simpan ===== */
+function pnToast(msg, ok) {
+    let el = document.getElementById('pn-toast');
+    if (!el) { el = document.createElement('div'); el.id = 'pn-toast'; document.body.appendChild(el); }
+    el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg no-print ' + (ok === false ? 'bg-amber-600' : 'bg-emerald-600');
+    el.textContent = msg; clearTimeout(el._t); el._t = setTimeout(() => el.remove(), 2800);
+}
+function pnTpMateri(cid, tid, el) {
+    const c = db.cptp.find((x) => x.id === cid), t = c && c.tps.find((x) => x.id === tid);
+    if (t) { t.materi = el.value.trim(); syncToCloud(); }
+}
+async function pnSimpanCp(id, lanjut) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // pastikan isian terakhir tercatat
+    const c = db.cptp.find((x) => x.id === id); if (!c) return;
+    if (!String(c.cp || '').trim()) return alert('Isi dulu teks Capaian Pembelajaran (CP).');
+    const dipakai = (t) => Object.values((db.pn && db.pn[c.mapel]) || {}).some((r) => r.tp && r.tp[t.id]);
+    c.tps = (c.tps || []).filter((t) => String(t.t || '').trim() || String(t.materi || '').trim() || dipakai(t));   // buang baris TP yang kosong
+    if (!c.tps.length) return alert('Tambahkan minimal satu Tujuan Pembelajaran (TP).');
+    pnRenderCp();
+    const ok = await flushSync();
+    pnToast(ok ? 'CP & TP tersimpan ✓' : 'Tersimpan di layar; akan dikirim otomatis ke server', ok);
+    if (lanjut) {
+        pnAddCp();
+        const ta = [...document.querySelectorAll('#cptp-box textarea:not(#cptp-paste)')].pop();
+        if (ta) { ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+}
+
+/* ===== JURNAL AGENDA KBM: pilihan mata pelajaran + materi dari menu CP & TP ===== */
+function agendaIsiMapel(cur) {
+    const el = document.getElementById('agenda-mapel'); if (!el) return;
+    const opsi = pnMapelList().map((x) => x[1]); if (cur && !opsi.includes(cur)) opsi.unshift(cur);
+    el.innerHTML = '<option value="">— pilih mata pelajaran —</option>' + opsi.map((o) => `<option value="${pnEsc(o)}">${pnEsc(o)}</option>`).join('');
+}
+const agendaMapelKey = () => { const lab = (document.getElementById('agenda-mapel') || {}).value, m = PN_MAPEL.find((x) => x[1] === lab); return m ? m[0] : null; };
+function agendaMapelDipilih() {
+    const key = agendaMapelKey(), dl = document.getElementById('agenda-materi-list'), mt = document.getElementById('agenda-materi'); if (!dl) return;
+    const opsi = [], seen = new Set();
+    if (key) pnCps(key).forEach((cp) => (cp.tps || []).forEach((tp) => { const m = String(tp.materi || '').trim(); if (m && !seen.has(m)) { seen.add(m); opsi.push(m); } }));
+    dl.innerHTML = opsi.map((m) => `<option value="${pnEsc(m)}"></option>`).join('');
+    if (mt) mt.placeholder = opsi.length ? 'Pilih dari daftar materi atau ketik sendiri' : 'Sistem Pernapasan pada Manusia';
+}
+function agendaMateriDipilih() {
+    const key = agendaMapelKey(), v = String((document.getElementById('agenda-materi') || {}).value || '').trim(), tj = document.getElementById('agenda-tujuan');
+    if (!key || !v || !tj) return;
+    const tps = []; pnCps(key).forEach((cp) => (cp.tps || []).forEach((tp) => { if (String(tp.materi || '').trim() === v && String(tp.t || '').trim()) tps.push(tp.t.trim()); }));
+    if (tps.length && (!tj.value.trim() || tj.dataset.auto === '1')) { tj.value = tps.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join('; '); tj.dataset.auto = '1'; }   // tujuan terisi otomatis dari TP terkait
+}
+{
+    const asli = openModalAgenda;
+    openModalAgenda = function (id) {
+        const a = id ? db.agenda.find((x) => x.id === id) : null, L = pnLock();
+        agendaIsiMapel(a && a.mapel); asli(id);
+        const sel = document.getElementById('agenda-mapel'), tj = document.getElementById('agenda-tujuan');
+        if (sel && a) sel.value = a.mapel || ''; else if (sel && L) sel.value = pnMapelNama(L);
+        if (tj) tj.dataset.auto = '';
+        agendaMapelDipilih();
+    };
+}
+
+/* ===== CATATAN HAFALAN AGAMA (guru mapel agama) ===== */
+let haSiswa = null, haKat = null, haEditIdx = null;
+const HA_ASPEK = {
+    kel: { n: 'Kelancaran hafalan', r: ['Sangat lancar tanpa bantuan', 'Lancar, sedikit terhenti', 'Beberapa kali terhenti', 'Belum lancar'] },
+    ayat: { n: 'Ketepatan ayat', r: ['Semua ayat tepat', 'Ada 1 kesalahan', 'Ada 2–3 kesalahan', 'Banyak kesalahan'] },
+    lafaz: { n: 'Ketepatan lafaz', r: ['Semua lafaz tepat', 'Ada 1 kesalahan', 'Ada 2–3 kesalahan', 'Banyak kesalahan'] },
+    isi: { n: 'Ketepatan isi', r: ['Seluruh isi tepat', 'Ada 1 kekeliruan', 'Ada 2–3 kekeliruan', 'Banyak kekeliruan'] },
+    mhj: { n: 'Makharijul huruf', r: ['Pengucapan sangat tepat', 'Ada sedikit kekeliruan', 'Beberapa huruf kurang tepat', 'Belum mampu melafalkan dengan tepat'] },
+    tjw: { n: 'Tajwid', r: ['Hukum tajwid diterapkan dengan baik', 'Ada sedikit kesalahan', 'Beberapa kesalahan tajwid', 'Belum menerapkan tajwid dengan baik'] },
+    urt: { n: 'Urutan', r: ['Semua urutan benar', 'Ada sedikit keliruan', 'Beberapa kali tertukar', 'Belum hafal urutannya'] },
+    arti: { n: 'Pemahaman arti', r: ['Mampu menjelaskan arti dan maksud dengan tepat', 'Mampu menjelaskan arti pokoknya', 'Memahami sebagian arti dengan bantuan', 'Belum memahami arti'] },
+    bias: { n: 'Pembiasaan', r: ['Selalu membiasakan dalam kehidupan sehari-hari', 'Sering membiasakan', 'Kadang-kadang membiasakan', 'Belum membiasakan'] },
+    sikap: { n: 'Sikap dan penghayatan', r: ['Sangat khidmat dan sungguh-sungguh', 'Khidmat', 'Kurang khidmat', 'Belum menunjukkan sikap yang sesuai'] }
+};
+/* Daftar bawaan; guru bisa menulis hafalan lain lewat pilihan "Lainnya". Silakan ditinjau guru agama masing-masing. */
+function haKatalog() {
+    const ag = String((me && me.mapel) || '').replace('pabp_', ''), t = rpTingkat((db.config || {}).kelas), fase = t ? (t <= 2 ? 'A' : t <= 4 ? 'B' : 'C') : 'C';
+    const sA = ['Al-Fatihah', 'An-Nas', 'Al-Falaq', 'Al-Ikhlas', 'Al-Lahab', 'An-Nasr', 'Al-Kafirun', 'Al-Kautsar'];
+    const sB = sA.concat(["Al-Ma'un", 'Quraisy', 'Al-Fil', 'Al-Humazah', "Al-'Ashr", 'At-Takatsur']);
+    const sC = sB.concat(["Al-Qari'ah", "Al-'Adiyat", 'Az-Zalzalah', 'Al-Bayyinah', 'Al-Qadr', 'At-Tin', 'Asy-Syarh', 'Adh-Dhuha']);
+    const doaA = ['kel', 'lafaz', 'mhj', 'arti', 'bias'], umum = ['kel', 'isi', ['urt', 'Urutan'], 'arti', 'sikap'], umumDoa = ['kel', 'isi', 'arti', 'bias', 'sikap'];
+    const K = {
+        islam: {
+            'Surah Pendek': { aspek: ['kel', 'ayat', 'mhj', 'tjw', ['urt', 'Urutan ayat']], items: fase === 'A' ? sA : fase === 'B' ? sB : sC },
+            'Bacaan Sholat': { aspek: ['kel', 'lafaz', 'mhj', ['urt', 'Urutan bacaan'], 'arti'], items: ['Niat shalat fardu', 'Takbiratul ihram', 'Doa iftitah', 'Al-Fatihah', 'Bacaan rukuk', "Bacaan i'tidal", 'Bacaan sujud', 'Bacaan duduk di antara dua sujud', 'Tasyahud awal', 'Tasyahud akhir dan shalawat', 'Salam', 'Dzikir dan doa sesudah shalat', 'Adzan', 'Iqamah'] },
+            'Doa Sehari-hari': { aspek: doaA, items: ['Doa sebelum makan', 'Doa sesudah makan', 'Doa sebelum tidur', 'Doa bangun tidur', 'Doa masuk kamar mandi', 'Doa keluar kamar mandi', 'Doa memakai pakaian', 'Doa naik kendaraan', 'Doa untuk kedua orang tua', 'Doa sebelum belajar', 'Doa masuk masjid', 'Doa keluar masjid'] }
+        },
+        kristen: {
+            'Doa': { aspek: umumDoa, items: ['Doa Bapa Kami', 'Doa sebelum makan', 'Doa sesudah makan', 'Doa pagi', 'Doa malam', 'Doa sebelum belajar', 'Doa sesudah belajar'] },
+            'Ayat Hafalan': { aspek: umum, items: ['Yohanes 3:16', 'Mazmur 23', 'Matius 22:37–39 (Hukum Kasih)', 'Amsal 1:7', 'Filipi 4:13', 'Mazmur 100', 'Bilangan 6:24–26 (Berkat Harun)'] },
+            'Pokok Iman': { aspek: umum, items: ['Pengakuan Iman Rasuli', 'Sepuluh Hukum Allah', 'Urutan kitab Perjanjian Baru'] }
+        },
+        katolik: {
+            'Doa-doa Pokok': { aspek: umumDoa, items: ['Tanda Salib', 'Doa Bapa Kami', 'Salam Maria', 'Doa Kemuliaan', 'Doa Malaikat Tuhan', 'Doa sebelum makan', 'Doa sesudah makan'] },
+            'Ajaran dan Hafalan': { aspek: umum, items: ['Aku Percaya (Syahadat Para Rasul)', 'Sepuluh Perintah Allah', 'Hukum Cinta Kasih', 'Lima Perintah Gereja'] }
+        },
+        hindu: {
+            'Mantram': { aspek: umum, items: ['Salam Om Swastyastu dan Parama Santhi', 'Gayatri Mantram', 'Tri Sandhya', 'Panca Sembah'] },
+            'Doa Harian': { aspek: umumDoa, items: ['Doa sebelum belajar', 'Doa sebelum makan', 'Doa sesudah makan', 'Doa pagi', 'Doa malam'] }
+        },
+        buddha: {
+            'Paritta': { aspek: umum, items: ['Namakara Gatha', 'Tisarana', 'Pancasila Buddhis', 'Pelimpahan jasa (Pattidana)', 'Metta Bhavana'] },
+            'Doa Harian': { aspek: umumDoa, items: ['Doa sebelum makan', 'Doa sesudah makan', 'Doa sebelum belajar', 'Doa pagi', 'Doa malam'] }
+        },
+        konghucu: {
+            'Pengakuan Iman dan Kebajikan': { aspek: umum, items: ['Pengakuan Iman', 'Lima Watak Sejati (Wu Chang)', 'Delapan Kebajikan (Ba De)'] },
+            'Doa Harian': { aspek: umumDoa, items: ['Doa sebelum makan', 'Doa sesudah makan', 'Doa sebelum belajar', 'Doa pagi', 'Doa malam'] }
+        }
+    };
+    const kat = K[ag] || K.islam, out = {};
+    Object.keys(kat).forEach((k) => { out[k] = { items: kat[k].items, aspek: kat[k].aspek.map((a) => Array.isArray(a) ? { k: a[0], n: a[1], r: HA_ASPEK[a[0]].r } : { k: a, n: HA_ASPEK[a].n, r: HA_ASPEK[a].r }) }; });
+    return out;
+}
+const haNilai = (r) => { const v = Object.values(r.skor || {}).map(Number).filter((x) => x > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length / 4 * 100) : null; };
+function haPilih(k, v) { if (k === 'siswa') haSiswa = Number(v); else haKat = v; haEditIdx = null; haRender(); }
+function haGeser(d) { const sw = pnSiswa(me.mapel), i = sw.findIndex((x) => x.id === haSiswa) + d; if (i >= 0 && i < sw.length) haPilih('siswa', sw[i].id); }
+function haIsiSemua(n) { document.querySelectorAll('[id^="ha-s-"]').forEach((s) => { s.value = String(n); }); }
+function haToggleLain() { const l = document.getElementById('ha-item-lain'); if (l) l.classList.toggle('hidden', document.getElementById('ha-item').value !== '__lain'); }
+function haEdit(i) { const r = db.hafAgama[i]; if (!r) return; haEditIdx = i; haKat = r.kategori; haSiswa = r.siswaId; haRender(); document.getElementById('ha-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function haHapus(i) {
+    const r = db.hafAgama[i]; if (!r || !confirm(`Hapus catatan "${r.item}"?`)) return;
+    db.hafAgama.splice(i, 1); haEditIdx = null; haRender(); syncToCloud();
+}
+function haSimpan() {
+    const kat = haKatalog()[haKat]; if (!kat) return;
+    const sel = document.getElementById('ha-item').value, item = (sel === '__lain' ? document.getElementById('ha-item-lain').value : sel).trim();
+    if (!item) return alert('Pilih atau tulis nama hafalannya.');
+    const skor = {};
+    for (const a of kat.aspek) { const v = document.getElementById('ha-s-' + a.k).value; if (!v) return alert(`Pilih skor untuk "${a.n}".`); skor[a.n] = Number(v); }
+    const rec = { siswaId: haSiswa, kategori: haKat, item: item, tgl: document.getElementById('ha-tgl').value || lbIso(new Date()), skor: skor, catatan: document.getElementById('ha-cat').value.trim() };
+    const arr = db.hafAgama = db.hafAgama || [], i = arr.findIndex((r) => r.siswaId === haSiswa && r.item.toLowerCase() === item.toLowerCase());
+    if (i >= 0) arr[i] = rec; else arr.push(rec);
+    haEditIdx = null; haRender(); syncToCloud(); pnToast('Catatan hafalan tersimpan ✓');
+}
+function haRender() {
+    const box = document.getElementById('hafagama-box'); if (!box) return;
+    if (!(me && me.role === 'guru_mapel' && String(me.mapel || '').indexOf('pabp_') === 0)) { box.innerHTML = '<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-600 text-center">Menu ini khusus guru mapel Pendidikan Agama.</div>'; return; }
+    const sw = pnSiswa(me.mapel), dis = roleCanWrite('nilai') ? '' : 'disabled', IN = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-60', card = 'bg-white/95 p-4 sm:p-5 rounded-3xl border border-slate-200/70 shadow-sm space-y-3';
+    let h = haTersedia ? '' : '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">Fitur ini belum aktif di database. Jalankan <code>update_v15_hafalan_agama.sql</code> di Supabase SQL Editor, lalu muat ulang halaman.</div>';
+    if (!sw.length) { box.innerHTML = h + '<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada siswa seagama pada kelas ini. Pastikan kolom Agama di Data Siswa sudah diisi.</div>'; return; }
+    if (!sw.find((x) => x.id === haSiswa)) haSiswa = sw[0].id;
+    const cat = haKatalog(), kats = Object.keys(cat); if (!kats.includes(haKat)) haKat = kats[0];
+    const s = sw.find((x) => x.id === haSiswa), kt = cat[haKat], recs = (db.hafAgama || []).map((r, i) => Object.assign({ i: i }, r)).filter((r) => r.siswaId === s.id);
+    const ed = haEditIdx !== null ? db.hafAgama[haEditIdx] : null, sudah = new Set(recs.filter((r) => r.kategori === haKat).map((r) => r.item.toLowerCase()));
+    const edLain = ed && !kt.items.includes(ed.item);
+    h += `<div class="${card}"><div class="flex items-center gap-2"><button onclick="haGeser(-1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">‹</button>
+        <select class="${IN} font-bold text-indigo-700" onchange="haPilih('siswa',this.value)">${sw.map((x, i) => `<option value="${x.id}" ${x.id === haSiswa ? 'selected' : ''}>${i + 1}. ${pnEsc(x.nama)}</option>`).join('')}</select>
+        <button onclick="haGeser(1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">›</button></div>
+        <div class="flex flex-wrap gap-2">${kats.map((k) => `<button onclick="haPilih('kat',this.dataset.k)" data-k="${pnEsc(k)}" class="px-3 py-1.5 rounded-full text-xs font-bold ${k === haKat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">${pnEsc(k)}</button>`).join('')}</div></div>
+        <div id="ha-form" class="${card}"><h3 class="font-bold text-sm text-slate-800">${ed ? 'Ubah' : 'Catat'} Hafalan — ${pnEsc(haKat)}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="block text-[11px] font-bold text-slate-500">Hafalan<select id="ha-item" ${dis} class="${IN} mt-1" onchange="haToggleLain()">${kt.items.map((x) => `<option value="${pnEsc(x)}" ${ed && ed.item === x ? 'selected' : ''}>${sudah.has(x.toLowerCase()) ? '✓ ' : ''}${pnEsc(x)}</option>`).join('')}<option value="__lain" ${edLain ? 'selected' : ''}>Lainnya (tulis sendiri)…</option></select>
+        <input id="ha-item-lain" type="text" ${dis} value="${edLain ? pnEsc(ed.item) : ''}" placeholder="Nama hafalan" class="${IN} mt-2 ${edLain ? '' : 'hidden'}"></label>
+        <label class="block text-[11px] font-bold text-slate-500">Tanggal<input id="ha-tgl" type="date" ${dis} value="${pnEsc(ed ? ed.tgl : lbIso(new Date()))}" class="${IN} mt-1"></label></div>
+        <div class="space-y-2">${kt.aspek.map((a) => `<label class="block text-[11px] font-bold text-slate-500">${pnEsc(a.n)}<select id="ha-s-${a.k}" ${dis} class="${IN} mt-1"><option value="">— pilih skor —</option>${[4, 3, 2, 1].map((n) => `<option value="${n}" ${ed && ed.skor && Number(ed.skor[a.n]) === n ? 'selected' : ''}>${n} — ${pnEsc(a.r[4 - n])}</option>`).join('')}</select></label>`).join('')}</div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px]"><span class="font-bold text-slate-500">Isi semua skor:</span>${[4, 3, 2, 1].map((n) => `<button onclick="haIsiSemua(${n})" ${dis} class="px-3 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">${n}</button>`).join('')}</div>
+        <label class="block text-[11px] font-bold text-slate-500">Catatan (opsional)<textarea id="ha-cat" rows="2" ${dis} class="${IN} mt-1">${pnEsc(ed ? ed.catatan : '')}</textarea></label>
+        <div class="flex justify-end gap-2">${ed ? '<button onclick="haPilih(\'kat\',haKat)" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700">Batal</button>' : ''}<button onclick="haSimpan()" ${dis} class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white">Simpan Catatan</button></div></div>`;
+    h += `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Riwayat Hafalan — ${pnEsc(s.nama)}</h3>${recs.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-2 text-left">Kategori</th><th class="p-2 text-left">Hafalan</th><th class="p-2">Tanggal</th><th class="p-2">Skor</th><th class="p-2">Nilai</th><th class="p-2"></th></tr></thead><tbody>${recs.sort((a, b) => (a.kategori + a.tgl).localeCompare(b.kategori + b.tgl)).map((r) => { const n = haNilai(r); return `<tr class="border-t border-slate-100"><td class="p-2">${pnEsc(r.kategori)}</td><td class="p-2 font-semibold">${pnEsc(r.item)}</td><td class="p-2 text-center">${pnEsc(r.tgl)}</td><td class="p-2 text-center">${Object.values(r.skor || {}).join(' · ')}</td><td class="p-2 text-center font-bold">${n === null ? '–' : n} <span class="font-normal text-slate-500">${n === null ? '' : pnPred(n)[1]}</span></td><td class="p-2 whitespace-nowrap"><button onclick="haEdit(${r.i})" class="text-indigo-600 font-semibold mr-2">Ubah</button><button onclick="haHapus(${r.i})" class="text-rose-600 font-semibold">Hapus</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">Belum ada catatan hafalan untuk siswa ini.</p>'}</div>`;
+    h += `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Rekap Kelas</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-800 text-white"><tr><th class="p-2">No</th><th class="p-2 text-left">Nama Siswa</th>${kats.map((k) => `<th class="p-2">${pnEsc(k)}</th>`).join('')}<th class="p-2">Nilai rata-rata</th><th class="p-2">Predikat</th></tr></thead><tbody>${sw.map((x, i) => { const rs = (db.hafAgama || []).filter((r) => r.siswaId === x.id), ns = rs.map(haNilai).filter((v) => v !== null), rata = ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) / ns.length) : null; return `<tr class="border-t border-slate-100"><td class="p-2 text-center">${i + 1}</td><td class="p-2 font-semibold">${pnEsc(x.nama)}</td>${kats.map((k) => `<td class="p-2 text-center">${rs.filter((r) => r.kategori === k).length}</td>`).join('')}<td class="p-2 text-center font-bold">${rata === null ? '–' : rata}</td><td class="p-2 text-center">${rata === null ? '–' : pnPred(rata)[1]}</td></tr>`; }).join('')}</tbody></table></div><p class="text-[10px] text-slate-400">Nilai = rata-rata skor (1–4) dikonversi ke skala 0–100. Angka pada kolom kategori = jumlah hafalan yang sudah dicatat.</p></div>`;
+    box.innerHTML = h;
+}
+</script>
+
+<script>
 /* ===== HAK NILAI MAPEL: wali kelas hanya MELIHAT mapel yang punya guru mapel ===== */
 const pnMapelTerkunci = (m) => currentRole === 'guru_kelas' && Array.isArray(db.mapelGuru) && db.mapelGuru.includes(m);
 const PN_KUNCI_PESAN = 'Mapel ini diampu guru mapel. Wali kelas hanya dapat melihat nilai dan CP-TP-nya.';
-['pnSet', 'pnAddCp', 'pnCpText', 'pnDelCp', 'pnAddTp', 'pnTpText', 'pnDelTp', 'pnImpor', 'pnProsesSalin', 'pnOpenSalin', 'pnOpenKolektif', 'pnKolApply'].forEach((n) => {
+['pnSet', 'pnAddCp', 'pnCpText', 'pnDelCp', 'pnAddTp', 'pnTpText', 'pnDelTp', 'pnImpor', 'pnProsesSalin', 'pnOpenSalin', 'pnOpenKolektif', 'pnKolApply', 'pnSimpanCp', 'pnTpMateri'].forEach((n) => {
     const f = window[n]; if (typeof f !== 'function') return;
     window[n] = function () { if (pnMapelTerkunci(pnS.mapel)) { alert(PN_KUNCI_PESAN); return; } return f.apply(this, arguments); };
 });
@@ -4728,6 +4924,90 @@ function nhCetakHtml() {
 </script>
 
 <script>
+/* ===== PILIHAN CEPAT DESKRIPSI LITERASI & NUMERASI PER TINGKAT KELAS =====
+   Disusun mengikuti alur CP Bahasa Indonesia dan Matematika (Kepka BSKAP 046/H/KR/2025):
+   Fase A = kelas 1-2, Fase B = kelas 3-4, Fase C = kelas 5-6. Guru tetap bisa menyunting kalimat setelah dipilih. */
+const PRESET_LN_KELAS = {
+  1: {
+    literasi: {
+      Mahir: ['Sudah lancar membaca kata dan kalimat sederhana serta memahami isi bacaan pendek.', 'Mengenali seluruh huruf dan bunyinya, lalu menggabungkannya menjadi suku kata dan kata dengan tepat.', 'Menyimak instruksi dan cerita dengan penuh perhatian serta mampu menjawab pertanyaan tentang isinya.', 'Menulis huruf, kata, dan kalimat sederhana dengan rapi dan benar, serta berani bercerita di depan teman.'],
+      Berkembang: ['Mulai lancar membaca kata dan kalimat sederhana, tetapi masih perlu mengulang pada kata yang baru dikenal.', 'Sudah mengenal sebagian besar huruf dan bunyinya; penggabungan suku kata menjadi kata masih perlu dilatih.', 'Dapat menyimak cerita pendek dan menjawab pertanyaan sederhana dengan bantuan guru.', 'Tulisan huruf dan kata sudah terbaca, namun bentuk dan ukuran huruf masih perlu dirapikan.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan intensif dalam mengenal huruf dan bunyinya.', 'Belum lancar menggabungkan suku kata menjadi kata sehingga membaca masih dieja.', 'Memerlukan dukungan guru untuk memahami instruksi lisan dan menceritakan kembali bacaan pendek.', 'Menulis permulaan (huruf dan kata) masih memerlukan contoh dan pendampingan.']
+    },
+    numerasi: {
+      Mahir: ['Mampu membilang, membaca, menulis, dan membandingkan bilangan sampai 20 dengan tepat.', 'Menyelesaikan penjumlahan dan pengurangan sampai 20 dengan benar, termasuk dalam cerita sederhana.', 'Mengenal bentuk bangun datar dan bangun ruang sederhana serta mengelompokkan benda sesuai cirinya.', 'Mengukur panjang benda dengan satuan tidak baku dan menyampaikan hasilnya dengan benar.'],
+      Berkembang: ['Sudah dapat membilang dan menulis bilangan sampai 20, tetapi masih sesekali keliru pada bilangan yang mendekati 20.', 'Penjumlahan dan pengurangan sampai 10 sudah baik; sampai 20 masih memerlukan alat peraga.', 'Mengenal sebagian bentuk bangun datar dan masih perlu latihan membedakan bangun ruang.', 'Mengukur panjang dengan satuan tidak baku masih perlu bimbingan agar hasilnya konsisten.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan dalam membilang dan mengenal lambang bilangan sampai 10.', 'Penjumlahan dan pengurangan masih bergantung pada benda konkret dan arahan guru.', 'Belum konsisten membedakan bentuk bangun datar dan bangun ruang sederhana.', 'Memerlukan pendampingan untuk membandingkan banyak benda (lebih banyak, lebih sedikit, sama banyak).']
+    }
+  },
+  2: {
+    literasi: {
+      Mahir: ['Membaca teks pendek dengan lancar dan intonasi tepat, serta menemukan informasi penting dalam bacaan.', 'Mampu menceritakan kembali isi bacaan atau cerita yang didengar dengan urutan yang benar.', 'Menulis beberapa kalimat sederhana tentang diri, keluarga, dan lingkungan dengan ejaan dan tulisan yang rapi.', 'Berbicara dengan santun, volume dan intonasi sesuai, serta aktif bertanya dan menjawab dalam percakapan.'],
+      Berkembang: ['Sudah dapat membaca teks pendek, namun kelancaran dan intonasi masih perlu dilatih.', 'Dapat menceritakan kembali isi bacaan dengan bantuan pertanyaan pemandu.', 'Mampu menulis kalimat sederhana; penggunaan huruf kapital dan tanda baca masih perlu diperhatikan.', 'Mau menyampaikan pendapat secara lisan, tetapi masih memerlukan dorongan guru.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan dalam membaca kata dan kalimat sederhana secara lancar.', 'Kesulitan memahami isi bacaan pendek sehingga perlu dibantu dengan gambar dan pertanyaan.', 'Menulis kalimat sederhana masih memerlukan contoh dan pendampingan.', 'Perlu dilatih menceritakan kembali dan menyampaikan gagasan secara lisan.']
+    },
+    numerasi: {
+      Mahir: ['Memahami nilai tempat dan membandingkan serta mengurutkan bilangan sampai 100 dengan tepat.', 'Menyelesaikan penjumlahan dan pengurangan sampai 100 dengan benar, termasuk soal cerita.', 'Mampu menyelesaikan perkalian dan pembagian sederhana menggunakan benda konkret atau gambar.', 'Mengukur panjang dengan satuan baku sederhana, mengenal pecahan setengah dan seperempat, serta membaca data sederhana.'],
+      Berkembang: ['Memahami bilangan sampai 100, tetapi masih kadang keliru pada nilai tempat puluhan dan satuan.', 'Penjumlahan dan pengurangan tanpa menyimpan sudah baik; yang memerlukan teknik menyimpan atau meminjam masih perlu latihan.', 'Perkalian dan pembagian sederhana masih memerlukan alat peraga atau gambar.', 'Mengenal satuan panjang baku dan pecahan sederhana dengan bantuan.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan memahami nilai tempat dan urutan bilangan sampai 100.', 'Penjumlahan dan pengurangan masih sering keliru dan memerlukan alat peraga.', 'Belum memahami perkalian dan pembagian sebagai penjumlahan dan pembagian berulang.', 'Memerlukan pendampingan membaca soal cerita dan menentukan operasi yang tepat.']
+    }
+  },
+  3: {
+    literasi: {
+      Mahir: ['Membaca teks narasi dan deskripsi dengan lancar serta menemukan ide pokok dan informasi rinci dengan tepat.', 'Menyampaikan kembali isi bacaan dengan kalimat sendiri secara runtut dan jelas.', 'Menulis teks narasi atau deskripsi sederhana dengan ejaan, tanda baca, dan susunan kalimat yang baik.', 'Aktif menanggapi dan bertanya dalam diskusi serta berbicara dengan santun dan percaya diri.'],
+      Berkembang: ['Dapat membaca teks narasi dengan cukup lancar; menemukan ide pokok masih perlu bimbingan.', 'Memahami informasi yang tersurat, tetapi informasi tersirat masih perlu dilatih.', 'Menulis paragraf sederhana; penggunaan huruf kapital, tanda baca, dan kosakata masih perlu ditingkatkan.', 'Berani berbicara di depan kelas, namun urutan penyampaian masih perlu dirapikan.'],
+      'Perlu Bimbingan': ['Membaca teks pendek masih terbata-bata dan memerlukan pendampingan.', 'Belum mampu menemukan ide pokok dan informasi penting dari bacaan tanpa bantuan.', 'Menulis kalimat dan paragraf sederhana masih memerlukan contoh dan bimbingan.', 'Perlu dilatih menyampaikan pendapat dan menjawab pertanyaan secara lisan.']
+    },
+    numerasi: {
+      Mahir: ['Memahami bilangan sampai 10.000 dan menyelesaikan penjumlahan serta pengurangan bersusun dengan tepat.', 'Menguasai perkalian dan pembagian bilangan sampai 100 serta menerapkannya dalam soal cerita.', 'Memahami pecahan sederhana, membandingkan pecahan, serta mengukur panjang, berat, dan waktu dengan satuan baku.', 'Mampu menghitung keliling bangun datar sederhana dan membaca data dalam diagram.'],
+      Berkembang: ['Memahami bilangan sampai 10.000; operasi bersusun yang memerlukan teknik menyimpan atau meminjam masih perlu latihan.', 'Perkalian sudah baik; pembagian dan soal cerita masih memerlukan bimbingan.', 'Mengenal pecahan sederhana, tetapi membandingkan pecahan masih keliru.', 'Pengukuran satuan baku dan perhitungan keliling masih sesekali memerlukan bantuan.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan memahami nilai tempat dan operasi hitung bilangan sampai 1.000.', 'Belum hafal perkalian dasar sehingga penyelesaian soal perkalian dan pembagian terhambat.', 'Memerlukan pendampingan memahami konsep pecahan dengan gambar dan benda konkret.', 'Kesulitan menentukan operasi yang tepat dalam soal cerita.']
+    }
+  },
+  4: {
+    literasi: {
+      Mahir: ['Membaca berbagai teks dengan lancar serta menemukan ide pokok, informasi tersurat, dan tersirat dengan tepat.', 'Menyimpulkan isi bacaan dan menanggapinya dengan alasan yang masuk akal.', 'Menulis teks (narasi, deskripsi, atau prosedur) yang runtut dengan ejaan, tanda baca, dan pilihan kata yang tepat.', 'Menyampaikan gagasan secara lisan dengan jelas, runtut, dan santun, serta memanfaatkan media sederhana.'],
+      Berkembang: ['Membaca dengan cukup lancar; menemukan ide pokok sudah baik, tetapi menyimpulkan isi bacaan masih perlu dilatih.', 'Memahami informasi tersurat, sedangkan informasi tersirat masih memerlukan bimbingan.', 'Menulis teks dengan struktur yang cukup jelas; ejaan dan pilihan kata perlu ditingkatkan.', 'Mau menyampaikan pendapat, namun alasan yang diberikan masih perlu diperkuat.'],
+      'Perlu Bimbingan': ['Kelancaran membaca masih rendah sehingga pemahaman isi bacaan terganggu.', 'Memerlukan bimbingan menemukan ide pokok dan informasi penting dalam teks.', 'Menulis paragraf masih memerlukan kerangka dan contoh dari guru.', 'Perlu dilatih menyampaikan gagasan lisan dengan kalimat yang runtut.']
+    },
+    numerasi: {
+      Mahir: ['Memahami bilangan sampai 100.000 dan menyelesaikan keempat operasi hitung dengan tepat, termasuk soal cerita bertahap.', 'Memahami pecahan senilai, membandingkan pecahan, serta menjumlahkan dan mengurangkan pecahan berpenyebut sama.', 'Mampu menghitung keliling dan luas persegi serta persegi panjang, dan mengukur sudut serta satuan baku.', 'Membaca dan menyajikan data dalam tabel atau diagram serta menafsirkannya dengan tepat.'],
+      Berkembang: ['Menguasai operasi hitung bilangan besar, tetapi perkalian dan pembagian bersusun masih sesekali keliru.', 'Memahami pecahan sederhana; pecahan senilai dan operasinya masih perlu latihan.', 'Rumus keliling dan luas sudah dikenal, namun penerapannya pada soal cerita perlu bimbingan.', 'Dapat membaca data sederhana, tetapi menyajikannya dalam diagram masih perlu bantuan.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan pada operasi hitung bilangan besar, terutama perkalian dan pembagian.', 'Belum memahami konsep pecahan dan pecahan senilai tanpa alat peraga.', 'Memerlukan pendampingan membedakan dan menerapkan keliling dan luas bangun datar.', 'Kesulitan memilih langkah penyelesaian soal cerita.']
+    }
+  },
+  5: {
+    literasi: {
+      Mahir: ['Membaca teks fiksi dan nonfiksi dengan lancar serta menemukan ide pokok, ide pendukung, dan simpulan dengan tepat.', 'Mampu membedakan fakta dan opini serta memberi tanggapan disertai alasan yang logis.', 'Menulis teks narasi, laporan, atau argumentasi sederhana yang runtut dengan ejaan dan tanda baca yang benar.', 'Mempresentasikan gagasan dengan percaya diri, jelas, dan menarik menggunakan media yang sesuai.'],
+      Berkembang: ['Memahami isi teks fiksi dan nonfiksi; menemukan ide pendukung dan menyimpulkan masih perlu dilatih.', 'Dapat membedakan fakta dan opini dengan bantuan contoh.', 'Menulis teks cukup runtut; kelengkapan unsur dan ketepatan ejaan perlu ditingkatkan.', 'Mempresentasikan gagasan dengan cukup baik, tetapi masih perlu mengatur intonasi dan urutan.'],
+      'Perlu Bimbingan': ['Memerlukan bimbingan memahami isi teks panjang dan menemukan ide pokok.', 'Belum mampu membedakan fakta dan opini tanpa arahan guru.', 'Menulis teks runtut masih memerlukan kerangka tulisan dan pendampingan.', 'Perlu dilatih berbicara di depan kelas dengan percaya diri dan urutan yang jelas.']
+    },
+    numerasi: {
+      Mahir: ['Menyelesaikan operasi hitung bilangan sampai 1.000.000 dan operasi hitung campuran dengan tepat.', 'Menguasai pecahan, desimal, dan persen serta mengubah bentuknya dengan benar dalam soal cerita.', 'Menghitung luas dan keliling berbagai bangun datar serta volume bangun ruang sederhana dengan tepat.', 'Menyajikan dan menafsirkan data (rata-rata, modus, atau diagram) serta menyelesaikan masalah kontekstual dengan runtut.'],
+      Berkembang: ['Operasi hitung bilangan besar sudah baik; operasi campuran masih sesekali keliru urutannya.', 'Memahami pecahan dan desimal; mengubah ke bentuk persen masih perlu latihan.', 'Rumus luas dan keliling dikuasai, namun volume dan bangun gabungan masih perlu bimbingan.', 'Dapat membaca data, tetapi menafsirkan dan menyelesaikan masalah kontekstual masih memerlukan bantuan.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan pada operasi hitung bilangan besar dan urutan operasi.', 'Belum memahami hubungan pecahan, desimal, dan persen.', 'Memerlukan pendampingan menerapkan rumus luas, keliling, dan volume.', 'Kesulitan memahami soal cerita dan menyusun langkah penyelesaiannya.']
+    }
+  },
+  6: {
+    literasi: {
+      Mahir: ['Membaca dan menganalisis berbagai teks (fiksi dan nonfiksi) dengan lancar serta menemukan gagasan utama, simpulan, dan tujuan penulis.', 'Mampu menilai isi teks secara kritis, membedakan fakta dan opini, dan mengemukakan pendapat dengan alasan yang kuat.', 'Menulis berbagai teks (narasi, eksposisi, argumentasi, atau laporan) yang runtut, efektif, dan sesuai kaidah kebahasaan.', 'Mempresentasikan dan berdiskusi dengan percaya diri, santun, dan memanfaatkan media yang sesuai.'],
+      Berkembang: ['Memahami isi berbagai teks dengan baik; menganalisis tujuan penulis dan menilai isi teks secara kritis masih perlu dilatih.', 'Dapat mengemukakan pendapat, tetapi alasan dan bukti yang disampaikan perlu diperkuat.', 'Menulis teks cukup runtut; keefektifan kalimat dan ketepatan ejaan perlu ditingkatkan.', 'Aktif dalam diskusi, namun presentasi masih perlu dirapikan dari segi urutan dan penggunaan media.'],
+      'Perlu Bimbingan': ['Memerlukan bimbingan memahami isi teks yang lebih panjang dan menemukan gagasan utama.', 'Belum mampu menilai isi teks dan mengemukakan pendapat disertai alasan tanpa arahan.', 'Menulis teks yang runtut masih memerlukan kerangka, contoh, dan pendampingan.', 'Perlu dilatih menyampaikan gagasan lisan dan menanggapi pendapat orang lain dengan santun.']
+    },
+    numerasi: {
+      Mahir: ['Menyelesaikan operasi hitung bilangan, pecahan, desimal, dan persen dengan tepat dalam berbagai konteks.', 'Memahami dan menerapkan rasio, perbandingan, dan skala dalam menyelesaikan masalah sehari-hari.', 'Menghitung luas, keliling, dan volume bangun datar dan bangun ruang (termasuk bangun gabungan) dengan tepat.', 'Menganalisis data (rata-rata, median, modus, diagram) dan menyelesaikan masalah kontekstual secara mandiri dan runtut.'],
+      Berkembang: ['Operasi hitung pecahan, desimal, dan persen sudah baik; penerapannya pada soal cerita masih sesekali keliru.', 'Memahami rasio dan perbandingan sederhana; skala dan masalah perbandingan bertahap masih perlu latihan.', 'Rumus luas, keliling, dan volume dikuasai; bangun gabungan masih memerlukan bimbingan.', 'Dapat membaca dan menyajikan data, namun menafsirkan dan menyimpulkan masih memerlukan bantuan.'],
+      'Perlu Bimbingan': ['Masih memerlukan bimbingan pada operasi hitung pecahan, desimal, dan persen.', 'Belum memahami konsep rasio, perbandingan, dan skala tanpa alat bantu.', 'Memerlukan pendampingan menerapkan rumus luas, keliling, dan volume bangun.', 'Kesulitan memahami data dan menyusun langkah penyelesaian soal cerita bertahap.']
+    }
+  }
+};
+function pnPresetKelas(aspect, level) {
+    const t = rpTingkat((db.config || {}).kelas), p = t && PRESET_LN_KELAS[t] && PRESET_LN_KELAS[t][aspect];
+    return p && p[level] ? p[level] : null;
+}
+</script>
+
+<script>
     /* ==========================================================================
        LENTERA KELAS — LAPISAN SUPABASE (login, peran, penyimpanan data)
        Antarmuka lama tetap memakai objek `db`; lapisan ini memuat & menyimpannya
@@ -4741,11 +5021,11 @@ function nhCetakHtml() {
     const LOGO_SEKOLAH = 'data:image/png;base64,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';
 
     const ROLE_LABEL = { admin: 'Admin', kepsek: 'Kepala Sekolah', guru_kelas: 'Wali Kelas', guru_mapel: 'Guru Mapel', siswa: 'Siswa / Ortu' };
-    const TABLES = ['siswa', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas'];
+    const TABLES = ['siswa', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas', 'hafalan_agama'];
     const PK = { siswa: ['id'], presensi: ['siswa_id', 'tanggal'], hafalan: ['siswa_id'], perilaku: ['id'], perkembangan: ['id'],
-                 agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel', 'semester'], presensi_mapel: ['siswa_id', 'tanggal', 'mapel'], agenda_mapel: ['id'], libur_akademik: ['kelas_id', 'tanggal'], rapor: ['siswa_id', 'semester'], rapor_kelas: ['kelas_id', 'semester'] };
+                 agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel', 'semester'], presensi_mapel: ['siswa_id', 'tanggal', 'mapel'], agenda_mapel: ['id'], libur_akademik: ['kelas_id', 'tanggal'], rapor: ['siswa_id', 'semester'], rapor_kelas: ['kelas_id', 'semester'], hafalan_agama: ['siswa_id', 'mapel', 'semester', 'item'] };
     const FETCH_ORDER = { siswa: ['id'], presensi: ['tanggal', 'siswa_id'], hafalan: ['siswa_id'], perilaku: ['id'], perkembangan: ['id'],
-                          agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel'], presensi_mapel: ['tanggal', 'siswa_id'], agenda_mapel: ['id'], libur_akademik: ['tanggal'], rapor: ['siswa_id'], rapor_kelas: ['kelas_id'] };
+                          agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel'], presensi_mapel: ['tanggal', 'siswa_id'], agenda_mapel: ['id'], libur_akademik: ['tanggal'], rapor: ['siswa_id'], rapor_kelas: ['kelas_id'], hafalan_agama: ['siswa_id', 'item'] };
     const DOMAIN_FUNCS = {
         siswa: ['openModalSiswa', 'editSiswa', 'saveSiswa', 'deleteSiswa', 'openModalImpor', 'prosesImpor'],
         presensi: ['setStatusPresensi', 'updateKetPresensi', 'setAllHadir', 'deletePresensiDate', 'openModalLibur', 'simpanLibur', 'hapusLibur'],
@@ -4754,16 +5034,16 @@ function nhCetakHtml() {
         perilaku: ['openModalPerilaku', 'savePerilaku', 'deletePerilaku'],
         perkembangan: ['openModalPerkembangan', 'savePerkembangan', 'deletePerkembangan'],
         agenda: ['openModalAgenda', 'saveAgenda', 'deleteAgenda'],
-        nilai: ['openModalNilai', 'saveNilai', 'pnSet', 'pnAddCp', 'pnCpText', 'pnDelCp', 'pnAddTp', 'pnTpText', 'pnDelTp', 'pnImpor', 'pnOpenSalin', 'pnProsesSalin', 'pnOpenKolektif', 'pnKolApply'],
+        nilai: ['openModalNilai', 'saveNilai', 'pnSet', 'pnAddCp', 'pnCpText', 'pnDelCp', 'pnAddTp', 'pnTpText', 'pnDelTp', 'pnImpor', 'pnOpenSalin', 'pnProsesSalin', 'pnOpenKolektif', 'pnKolApply', 'pnSimpanCp', 'pnTpMateri', 'haSimpan', 'haHapus', 'haIsiSemua'],
         perangkat: ['openModalPerangkat', 'savePerangkat', 'deletePerangkat'],
-        saran: ['openModalTanggapan', 'saveTanggapan'],
+        saran: ['openModalTanggapan', 'saveTanggapan', 'deleteSaran', 'deleteSemuaSaran'],
         lnum: ['lnCycle', 'lnSetLevel', 'lnSetAll', 'lnSaveCatatan']
     };
 
     let sb = null, me = null, schoolCfg = {}, kelasList = [], activeKelasId = null;
     let taList = [], taAktifId = null, semAktif = 'Ganjil', viewTaId = null, viewSem = 'Ganjil';
     const SEMESTERS = ['Ganjil', 'Genap'];
-    const SEM_TABLES = ['presensi', 'perilaku', 'perkembangan', 'agenda', 'saran', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas'];
+    const SEM_TABLES = ['presensi', 'perilaku', 'perkembangan', 'agenda', 'saran', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas', 'hafalan_agama'];
     const taNama = (id) => (taList.find((t) => t.id === id) || {}).nama || '';
     const periodeAktifDilihat = () => !viewTaId || (viewTaId === taAktifId && viewSem === semAktif);
     let snapshot = {}, syncTimer = null, syncing = false, pendingSync = false, dirty = false;
@@ -4786,7 +5066,7 @@ function nhCetakHtml() {
 
     function emptyDb() {
         return { config: buildConfig({}, ''), siswa: [], presensi: {}, hafalan: {}, perilaku: [], perkembangan: [],
-                 agenda: [], nilai: { Ganjil: {}, Genap: {} }, perangkat: [], saran: [], ln: {}, cptp: [], pn: {}, libur: {}, rapor: {}, raporKelas: {} };
+                 agenda: [], nilai: { Ganjil: {}, Genap: {} }, perangkat: [], saran: [], ln: {}, cptp: [], pn: {}, libur: {}, rapor: {}, raporKelas: {}, hafAgama: [] };
     }
 
     /* ---------- tema & ukuran huruf ---------- */
@@ -4905,6 +5185,8 @@ function nhCetakHtml() {
             const rec = d.presensi[tgl][sid] || {};
             R.presensi_mapel.push({ siswa_id: Number(sid), tanggal: tgl, mapel: me.mapel, kelas_id: K, semester: viewSem, status: rec.status || 'H', ket: rec.ket || '' });
         }));
+        R.hafalan_agama = [];
+        if (haTersedia && gm && me.mapel && me.mapel.indexOf('pabp_') === 0) R.hafalan_agama = (d.hafAgama || []).filter((x) => ids.has(Number(x.siswaId))).map((x) => ({ siswa_id: Number(x.siswaId), mapel: me.mapel, semester: viewSem, kelas_id: K, kategori: x.kategori || '', item: x.item || '', tgl: nz(x.tgl), skor: x.skor || {}, catatan: x.catatan || '' }));
         R.libur_akademik = []; R.rapor = []; R.rapor_kelas = [];
         if (rpTersedia) {
             R.libur_akademik = Object.keys(d.libur || {}).map((tgl) => ({ kelas_id: K, tanggal: tgl, semester: viewSem, ket: d.libur[tgl] || '' }));
@@ -4934,15 +5216,15 @@ function nhCetakHtml() {
 
     /* ---------- memuat data ---------- */
     /* Tabel yang dibutuhkan tiap peran, dan tabel yang baru dimuat saat menu terkait dibuka (lazy) */
-    const MAPEL_TABLES = ['presensi_mapel', 'agenda_mapel'];
+    const MAPEL_TABLES = ['presensi_mapel', 'agenda_mapel', 'hafalan_agama'];
     const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat'].concat(['perilaku'], MAPEL_TABLES);
     const LAZY_STD = ['perilaku', 'perkembangan', 'agenda', 'perangkat', 'asesmen_ln', 'rapor', 'rapor_kelas'];
-    const LAZY_GM = ['agenda_mapel', 'perilaku', 'perangkat'];
+    const LAZY_GM = ['agenda_mapel', 'perilaku', 'perangkat', 'hafalan_agama'];
     const isGM = () => !!(me && me.role === 'guru_mapel');
     const tableNeeded = (t) => isGM() ? GM_TABLES.includes(t) : !MAPEL_TABLES.includes(t);
     const lazySet = () => isGM() ? LAZY_GM : LAZY_STD;
     function tabLazy(tabId) {
-        if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku'], perangkat: ['perangkat'], cetak: ['agenda_mapel', 'perilaku'] })[tabId] || [];
+        if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku'], perangkat: ['perangkat'], hafagama: ['hafalan_agama'], cetak: ['agenda_mapel', 'perilaku'] })[tabId] || [];
         return ({ perilaku: ['perilaku'], perkembangan: ['perkembangan'], lnum: ['asesmen_ln'], agenda: ['agenda'], perangkat: ['perangkat'],
                   rapor: ['rapor', 'rapor_kelas'], cetak: LAZY_STD, 'rekapan-siswa': LAZY_STD })[tabId] || [];
     }
@@ -4964,6 +5246,7 @@ function nhCetakHtml() {
             if (table === 'asesmen_ln') { lnTersedia = false; return []; }
             if (['cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel'].includes(table)) { pnTersedia = false; return []; }
             if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(table)) { rpTersedia = false; return []; }
+            if (table === 'hafalan_agama') { haTersedia = false; return []; }
             throw error;
         };
         const first = await mk(true).range(0, step - 1);
@@ -4986,6 +5269,7 @@ function nhCetakHtml() {
 
     /* Muat tabel "lazy" saat menu terkait dibuka. Snapshot hanya diperbarui untuk tabel itu, jadi tidak ada data terhapus/tertimpa. */
     const mapAgendaRow = (r, kn) => ({ id: Number(r.id), tgl: r.tgl || '', kelas: kn, mapel: r.mapel, materi: r.materi, tujuan: r.tujuan, kegiatan: r.kegiatan, hasil: r.hasil, tindakLanjut: r.tindak_lanjut });
+    const mapHafAgama = (r) => ({ siswaId: Number(r.siswa_id), kategori: r.kategori || '', item: r.item || '', tgl: r.tgl || '', skor: r.skor || {}, catatan: r.catatan || '' });
     const mapPerangkatRow = (r) => ({ id: Number(r.id), judul: r.judul, kategori: r.kategori, url: r.url });
     function applyLazyRows(rows) {
         const kn = (kelasList.find((k) => k.id === activeKelasId) || {}).nama || '';
@@ -4996,6 +5280,7 @@ function nhCetakHtml() {
         if (rows.asesmen_ln) db.ln = lnDariRows(rows.asesmen_ln);
         if (rows.rapor) { const o = {}; rows.rapor.forEach((r) => { o[r.siswa_id] = r.data || {}; }); db.rapor = o; }
         if (rows.rapor_kelas) db.raporKelas = (rows.rapor_kelas[0] && rows.rapor_kelas[0].data) || {};
+        if (rows.hafalan_agama) db.hafAgama = rows.hafalan_agama.filter((r) => me && r.mapel === me.mapel).map(mapHafAgama);
         if (rows.agenda_mapel) db.agenda = rows.agenda_mapel.filter((r) => r.mapel_key === me.mapel).map((r) => mapAgendaRow(r, kn));
     }
     async function ensureTables(list) {
@@ -5035,6 +5320,7 @@ function nhCetakHtml() {
                 renderAll();
                 if (tabId === 'cetak') renderCetak(window.currentDocTypeCetak || 'presensi');
                 if (tabId === 'rapor') rpRender();
+                if (tabId === 'hafagama') haRender();
                 hideDeniedButtons();
             }
         } catch (err) { alert('Gagal memuat data: ' + (err.message || err)); }
@@ -5043,7 +5329,7 @@ function nhCetakHtml() {
 
     async function loadKelasData(kelasId) {
         const kelasNama = (kelasList.find((k) => k.id === kelasId) || {}).nama || '';
-        lnTersedia = true; pnTersedia = true; agamaTersedia = true; rpTersedia = true;
+        lnTersedia = true; pnTersedia = true; agamaTersedia = true; rpTersedia = true; haTersedia = true;
         const T0 = performance.now(); loadSeq++;
         const lazyNow = (typeof activeTab !== 'undefined') ? tabLazy(activeTab) : [];
         const skip = new Set(lazySet().filter((t) => !lazyNow.includes(t)));       // tabel yang menunggu menu dibuka
@@ -5073,6 +5359,7 @@ function nhCetakHtml() {
             perangkat: rows.perangkat.map(mapPerangkatRow),
             saran: rows.saran.map(mapSaran),
             ln: lnDariRows(rows.asesmen_ln),
+            hafAgama: rows.hafalan_agama.filter((r) => me && r.mapel === me.mapel).map(mapHafAgama),
             libur: (() => { const o = {}; rows.libur_akademik.forEach((r) => { o[String(r.tanggal).slice(0, 10)] = r.ket || ''; }); return o; })(),
             rapor: (() => { const o = {}; rows.rapor.forEach((r) => { o[r.siswa_id] = r.data || {}; }); return o; })(),
             raporKelas: (rows.rapor_kelas[0] && rows.rapor_kelas[0].data) || {},
@@ -5296,6 +5583,8 @@ function nhCetakHtml() {
             if (m && m[1] === 'nilai') { const sp = b.querySelector('span'); if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Rekap Nilai Akhir & Deskripsi' : 'Rekap Rapor Semester'; }
             if (m) b.classList.toggle('hidden', currentRole === 'guru_mapel' && !['presensi', 'presensi-semester', 'perilaku', 'nilai', 'agenda', 'nilai-harian'].includes(m[1]));
         });
+        const navHa = document.getElementById('nav-hafagama');   // hanya untuk guru mapel Pendidikan Agama
+        if (navHa) navHa.classList.toggle('hidden', !(currentRole === 'guru_mapel' && me && String(me.mapel || '').indexOf('pabp_') === 0));
         document.querySelectorAll('.nav-group').forEach((g) => {
             const any = Array.from(g.querySelectorAll('.nav-item')).some((b) => !b.classList.contains('hidden'));
             g.classList.toggle('hidden', !any);
@@ -5406,7 +5695,7 @@ function nhCetakHtml() {
     }
 
     /* ---------- Sinkronisasi: status, pengaman, perubahan yang ditolak tetap disimpan ---------- */
-    const TABEL_NAMA = { siswa: 'Data siswa', presensi: 'Presensi', hafalan: 'Hafalan', perilaku: 'Catatan perilaku', perkembangan: 'Catatan perkembangan', agenda: 'Jurnal agenda', nilai: 'Nilai (lama)', perangkat: 'Perangkat ajar', saran: 'Saran', asesmen_ln: 'Literasi & numerasi', cp_tp_tingkat: 'CP & TP', penilaian: 'Penilaian', presensi_mapel: 'Presensi mapel', agenda_mapel: 'Agenda mapel', libur_akademik: 'Libur akademik', rapor: 'Isian rapor', rapor_kelas: 'Pengaturan rapor' };
+    const TABEL_NAMA = { siswa: 'Data siswa', presensi: 'Presensi', hafalan: 'Hafalan', perilaku: 'Catatan perilaku', perkembangan: 'Catatan perkembangan', agenda: 'Jurnal agenda', nilai: 'Nilai (lama)', perangkat: 'Perangkat ajar', saran: 'Saran', asesmen_ln: 'Literasi & numerasi', cp_tp_tingkat: 'CP & TP', penilaian: 'Penilaian', presensi_mapel: 'Presensi mapel', agenda_mapel: 'Agenda mapel', libur_akademik: 'Libur akademik', rapor: 'Isian rapor', rapor_kelas: 'Pengaturan rapor', hafalan_agama: 'Catatan hafalan agama' };
     let syncRejected = {}, syncNetFail = false, syncAuthFail = false, syncAlertSig = '';
     const isNetErr = (e) => !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(String((e && e.message) || e || ''));
     function alasanError(e) {
@@ -5527,6 +5816,7 @@ function nhCetakHtml() {
             case 'asesmen_ln': db.ln = lnDariRows(rs); break;
             case 'libur_akademik': rs.forEach((r) => { o[String(r.tanggal).slice(0, 10)] = r.ket || ''; }); db.libur = o; break;
             case 'rapor': rs.forEach((r) => { o[r.siswa_id] = r.data || {}; }); db.rapor = o; break;
+            case 'hafalan_agama': db.hafAgama = rs.filter((r) => me && r.mapel === me.mapel).map(mapHafAgama); break;
             case 'rapor_kelas': db.raporKelas = (rs[0] && rs[0].data) || {}; break;
             case 'cp_tp_tingkat': db.cptp = rs.map((r) => ({ id: Number(r.id), mapel: r.mapel, cp: r.cp || '', tps: r.tps || [], urut: r.urut || 0 })); break;
             case 'penilaian': rs.forEach((r) => { ((o[r.mapel] = o[r.mapel] || {})[r.siswa_id]) = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; }); db.pn = o; break;
