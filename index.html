@@ -5244,7 +5244,8 @@ function pnPresetKelas(aspect, level) {
         };
         const fail = (error) => {
             if (table === 'asesmen_ln') { lnTersedia = false; return []; }
-            if (['cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel'].includes(table)) { pnTersedia = false; return []; }
+            if (['presensi_mapel', 'agenda_mapel'].includes(table)) { console.warn('[Lentera] gagal memuat ' + table, error); return []; }   // JANGAN matikan fitur penilaian karena tabel ini
+            if (['cp_tp_tingkat', 'penilaian'].includes(table)) { pnTersedia = false; return []; }
             if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(table)) { rpTersedia = false; return []; }
             if (table === 'hafalan_agama') { haTersedia = false; return []; }
             throw error;
@@ -5705,9 +5706,19 @@ function pnPresetKelas(aspect, level) {
         if (c === '23503') return 'Data terkait tidak ditemukan (mis. siswa sudah dihapus).';
         return m || 'Ditolak server.';
     }
+    // Pengaman: bila sebuah tabel gagal dimuat (flag *Tersedia false), toRows() mengembalikan daftar kosong.
+    // Tanpa pengaman ini, selisih dengan snapshot dianggap "semua baris dihapus" dan terkirim sebagai DELETE ke server.
+    const tabelBolehSinkron = (t) => {
+        if (['cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel'].includes(t)) return pnTersedia;
+        if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(t)) return rpTersedia;
+        if (t === 'hafalan_agama') return haTersedia;
+        if (t === 'asesmen_ln') return lnTersedia;
+        return true;
+    };
     function diffRows() {
         const R = toRows(db), up = {}, del = {};
         TABLES.forEach((t) => {
+            if (!tabelBolehSinkron(t)) { up[t] = []; del[t] = []; return; }
             const cur = {}; R[t].forEach((r) => { cur[keyOf(t, r)] = r; });
             const old = snapshot[t] || {};
             up[t] = Object.keys(cur).filter((k) => !old[k] || old[k].j !== JSON.stringify(cur[k])).map((k) => cur[k]);
@@ -5769,7 +5780,7 @@ function pnPresetKelas(aspect, level) {
             }
         };
         for (const t of TABLES.slice().reverse()) {
-            const rows = del[t]; if (!rows.length || fails[t]) continue;
+            const rows = del[t]; if (!rows.length || fails[t] || !tabelBolehSinkron(t)) continue;
             try {
                 for (let i = 0; i < rows.length; i += 100) {
                     const chunk = rows.slice(i, i + 100); let aman = chunk;
@@ -5789,7 +5800,7 @@ function pnPresetKelas(aspect, level) {
                 }
             } catch (e) { mark(t, e); }
         }
-        TABLES.forEach((t) => { if (!fails[t] && !(konflik[t] && konflik[t].length)) snapshot[t] = S[t]; });
+        TABLES.forEach((t) => { if (tabelBolehSinkron(t) && !fails[t] && !(konflik[t] && konflik[t].length)) snapshot[t] = S[t]; });
         for (const t of Object.keys(konflik)) {          // ambil versi server agar bisa ditampilkan
             const rs = konflik[t].filter((x) => x.jenis === 'ubah').map((x) => x.local);
             if (rs.length) { try { const sv = await ambilBarisServer(t, rs); konflik[t].forEach((x) => { if (x.jenis === 'ubah') x.server = sv[x.key]; }); } catch (e) { /* tampil tanpa versi server */ } }
