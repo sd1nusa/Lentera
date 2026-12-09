@@ -3945,6 +3945,22 @@ function pnSet(sid, tpId, kind, i, el) {
     pnRekap(); renderDashboardStats(); syncToCloud();
 }
 
+/* ---------- Navigasi keyboard tabel nilai ----------
+   Enter = pindah ke kolom kanan (di ujung baris lanjut ke baris berikutnya, Shift+Enter = mundur)
+   Panah Bawah / Atas = pindah ke kolom yang sama di baris bawah / atas (angka tidak ikut naik-turun) */
+document.addEventListener('keydown', function (e) {
+    const el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number' || e.isComposing) return;
+    const k = e.key; if (k !== 'Enter' && k !== 'ArrowDown' && k !== 'ArrowUp') return;
+    const tr = el.closest('#tab-nilai tbody tr'); if (!tr) return;
+    const ins = (row) => row ? Array.from(row.querySelectorAll('input[type="number"]:not([disabled])')) : [];
+    const mine = ins(tr), idx = mine.indexOf(el); let target = null;
+    if (k === 'Enter') target = e.shiftKey ? (mine[idx - 1] || ins(tr.previousElementSibling).pop()) : (mine[idx + 1] || ins(tr.nextElementSibling)[0]);
+    else target = ins(k === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling)[idx];
+    e.preventDefault();                                   // cegah angka naik/turun & submit
+    if (target) { target.focus(); try { target.select(); } catch (x) { /* abaikan */ } }
+});
+
 /* ---------- Input CP & TP ---------- */
 function pnRenderCp() {
     const box = document.getElementById('cptp-box'); if (!box) return;
