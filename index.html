@@ -3840,7 +3840,17 @@ const pnCps = (m) => (db.cptp || []).filter((c) => c.mapel === m).sort((a, b) =>
 const pnNum = (v) => (v === '' || v == null || isNaN(Number(v))) ? null : Math.max(0, Math.min(100, Number(v)));
 const pnAvg = (a) => { a = a.filter((x) => x !== null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
 const pnF = (v) => v === null ? '–' : Math.round(v);
-const pnPred = (n) => PN_PRED.find((p) => Math.round(n) >= p[0]);
+// KKTP per kelas (diatur wali kelas di menu Rapor); bila belum diatur, memakai PN_PRED bawaan.
+function pnKktp() {
+    const k = typeof db !== 'undefined' && db && db.raporKelas && db.raporKelas.kktp;
+    if (Array.isArray(k)) {
+        const l = k.map((x) => [Number(x && x.min), String((x && x.p) || '').trim(), String((x && x.k) || '').trim()])
+            .filter((x) => Number.isFinite(x[0]) && x[1]).sort((a, b) => b[0] - a[0]);
+        if (l.length) return l;
+    }
+    return PN_PRED;
+}
+const pnPred = (n) => { const l = pnKktp(); return l.find((p) => Math.round(n) >= p[0]) || l[l.length - 1]; };
 const pnMapelNama = (m) => (PN_MAPEL.find((x) => x[0] === m) || [0, m])[1];
 function pnRec(m, sid, mk) {
     let r = db.pn && db.pn[m] && db.pn[m][sid];
@@ -4334,6 +4344,44 @@ function rpRec() { db.rapor = db.rapor || {}; return db.rapor[rpSel] = db.rapor[
 function rpPreview() { const s = db.siswa.find((x) => x.id === rpSel), el = document.getElementById('rapor-preview'); if (s && el) el.innerHTML = rpHtml(s); }
 function rpPilih(id) { rpSel = Number(id); rpRender(); }
 function rpGeser(dl) { const i = db.siswa.findIndex((x) => x.id === rpSel) + dl; if (i >= 0 && i < db.siswa.length) rpPilih(db.siswa[i].id); }
+/* ---------- KKTP: batas nilai, predikat, kalimat awal deskripsi (per kelas) ---------- */
+function rpKktpList() {
+    const k = (db.raporKelas || {}).kktp;
+    const l = (Array.isArray(k) && k.length) ? k.map((x) => ({ min: Number(x.min) || 0, p: x.p || '', k: x.k || '' })) : PN_PRED.map((p) => ({ min: p[0], p: p[1], k: p[2] }));
+    return l.sort((a, b) => b.min - a.min);
+}
+function rpKktpSimpan(l, render) {
+    l.sort((a, b) => b.min - a.min); if (l.length) l[l.length - 1].min = 0;   // baris terbawah selalu berlaku sampai nilai 0
+    rpSetKelas('kktp', l); if (render) rpRender();
+}
+function rpKktpSet(i, f, v) {
+    const l = rpKktpList(); if (!l[i]) return;
+    if (f === 'min') {
+        let n = Math.round(Number(String(v).replace(',', '.'))); if (!Number.isFinite(n)) n = l[i].min;
+        n = Math.max(1, Math.min(100, n));
+        if (l.some((x, j) => j !== i && x.min === n)) { alert('Nilai batas ' + n + ' sudah dipakai kategori lain.'); rpRender(); return; }
+        l[i].min = n;
+    } else l[i][f] = String(v);
+    rpKktpSimpan(l, f === 'min');
+}
+function rpKktpTambah() { const l = rpKktpList(); let m = 50; while (m > 1 && l.some((x) => x.min === m)) m--; l.push({ min: m, p: 'Kategori baru', k: '' }); rpKktpSimpan(l, true); }
+function rpKktpHapus(i) { const l = rpKktpList(); if (l.length <= 1 || !confirm('Hapus kategori ini?')) return; l.splice(i, 1); rpKktpSimpan(l, true); }
+function rpKktpReset() { if (!confirm('Kembalikan ke pengaturan bawaan (90 / 80 / 68 / 0)?')) return; db.raporKelas = db.raporKelas || {}; delete db.raporKelas.kktp; syncToCloud(); rpPreview(); rpRender(); }
+function rpKktpCardHtml(dis, IN, card) {
+    const kl = rpKktpList(), ik = IN + ' !py-1.5 !px-2 text-xs';
+    const rows = kl.map((x, i) => {
+        const last = i === kl.length - 1, atas = i === 0 ? 100 : kl[i - 1].min - 1;
+        return `<tr class="align-top"><td class="p-1 whitespace-nowrap">${last ? '<span class="inline-block text-center font-extrabold text-slate-500" style="width:4rem">0</span>' : `<input type="number" min="1" max="100" ${dis} value="${x.min}" class="${ik} text-center font-extrabold" style="width:4rem" onchange="rpKktpSet(${i},'min',this.value)">`}</td>
+        <td class="p-1 text-center font-bold text-slate-500 whitespace-nowrap">– ${atas}</td>
+        <td class="p-1"><input type="text" ${dis} value="${pnEsc(x.p)}" class="${ik} font-semibold" style="min-width:8rem" onchange="rpKktpSet(${i},'p',this.value)"></td>
+        <td class="p-1"><input type="text" ${dis} value="${pnEsc(x.k)}" class="${ik}" style="min-width:14rem" onchange="rpKktpSet(${i},'k',this.value)"></td>
+        <td class="p-1">${(!dis && kl.length > 1) ? `<button onclick="rpKktpHapus(${i})" title="Hapus kategori" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">✕</button>` : ''}</td></tr>`;
+    }).join('');
+    return `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)</h3>
+        <p class="text-[11px] text-slate-500">Atur batas nilai, predikat, dan kalimat awal deskripsi rapor untuk kelas ini. Rentang atas dihitung otomatis; baris paling bawah berlaku sampai nilai 0.</p>
+        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] font-bold text-slate-500 text-left"><th class="p-1">Nilai min.</th><th class="p-1 text-center">Rentang</th><th class="p-1">Predikat</th><th class="p-1">Kalimat awal deskripsi rapor</th><th class="p-1"></th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${dis ? '' : '<div class="flex flex-wrap gap-2"><button onclick="rpKktpTambah()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">+ Tambah kategori</button><button onclick="rpKktpReset()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Kembalikan ke bawaan</button></div>'}</div>`;
+}
 function rpSetKelas(k, v) { db.raporKelas = db.raporKelas || {}; db.raporKelas[k] = v; syncToCloud(); rpPreview(); }
 function rpSet(k, v) { rpRec()[k] = v; syncToCloud(); rpPreview(); }
 function rpSetEkskul(i, f, v) { const r = rpRec(); r.ekskul = r.ekskul || [{}, {}, {}]; r.ekskul[i] = r.ekskul[i] || {}; r.ekskul[i][f] = v; syncToCloud(); rpPreview(); }
@@ -4351,6 +4399,7 @@ function rpRender() {
         ${lb('Nama Seni (Pilihan) kelas ini', `<input type="text" ${dis} value="${pnEsc(rk.seni || '')}" placeholder="Seni Rupa" class="${IN} mt-1" onchange="rpSetKelas('seni',this.value)">`)}
         ${lb('Deskripsi rapor berdasarkan', `<select ${dis} class="${IN} mt-1" onchange="rpSetKelas('dasar',this.value)"><option value="cp" ${rk.dasar !== 'tp' ? 'selected' : ''}>Capaian Pembelajaran (CP)</option><option value="tp" ${rk.dasar === 'tp' ? 'selected' : ''}>Tujuan Pembelajaran (TP)</option></select>`)}</div>
         ${lb('Kokurikuler (berlaku untuk semua siswa, bisa diganti per siswa)', `<textarea rows="3" ${dis} class="${IN} mt-1" onchange="rpSetKelas('koku',this.value)">${pnEsc(rk.koku || '')}</textarea>`)}</div>
+        ${rpKktpCardHtml(dis, IN, card)}
         <div class="${card}"><div class="flex items-center gap-2"><button onclick="rpGeser(-1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">‹</button>
         <select class="${IN} font-bold text-indigo-700" onchange="rpPilih(this.value)">${db.siswa.map((x, i) => `<option value="${x.id}" ${x.id === rpSel ? 'selected' : ''}>${i + 1}. ${pnEsc(x.nama)}</option>`).join('')}</select>
         <button onclick="rpGeser(1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">›</button></div>
@@ -5233,15 +5282,15 @@ function pnPresetKelas(aspect, level) {
     /* ---------- memuat data ---------- */
     /* Tabel yang dibutuhkan tiap peran, dan tabel yang baru dimuat saat menu terkait dibuka (lazy) */
     const MAPEL_TABLES = ['presensi_mapel', 'agenda_mapel', 'hafalan_agama'];
-    const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat'].concat(['perilaku'], MAPEL_TABLES);
+    const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat', 'rapor_kelas'].concat(['perilaku'], MAPEL_TABLES);
     const LAZY_STD = ['perilaku', 'perkembangan', 'agenda', 'perangkat', 'asesmen_ln', 'rapor', 'rapor_kelas'];
-    const LAZY_GM = ['agenda_mapel', 'perilaku', 'perangkat', 'hafalan_agama'];
+    const LAZY_GM = ['agenda_mapel', 'perilaku', 'perangkat', 'hafalan_agama', 'rapor_kelas'];
     const isGM = () => !!(me && me.role === 'guru_mapel');
     const tableNeeded = (t) => isGM() ? GM_TABLES.includes(t) : !MAPEL_TABLES.includes(t);
     const lazySet = () => isGM() ? LAZY_GM : LAZY_STD;
     function tabLazy(tabId) {
-        if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku'], perangkat: ['perangkat'], hafagama: ['hafalan_agama'], cetak: ['agenda_mapel', 'perilaku'] })[tabId] || [];
-        return ({ perilaku: ['perilaku'], perkembangan: ['perkembangan'], lnum: ['asesmen_ln'], agenda: ['agenda'], perangkat: ['perangkat'],
+        if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku'], perangkat: ['perangkat'], hafagama: ['hafalan_agama', 'rapor_kelas'], cetak: ['agenda_mapel', 'perilaku', 'rapor_kelas'] })[tabId] || [];
+        return ({ perilaku: ['perilaku'], perkembangan: ['perkembangan'], lnum: ['asesmen_ln'], agenda: ['agenda'], perangkat: ['perangkat'], hafagama: ['rapor_kelas'],
                   rapor: ['rapor', 'rapor_kelas'], cetak: LAZY_STD, 'rekapan-siswa': LAZY_STD })[tabId] || [];
     }
     let loadSeq = 0, lazyDone = new Set(); const lazyP = {};
@@ -5262,6 +5311,7 @@ function pnPresetKelas(aspect, level) {
             if (table === 'asesmen_ln') { lnTersedia = false; return []; }
             if (['presensi_mapel', 'agenda_mapel'].includes(table)) { console.warn('[Lentera] gagal memuat ' + table, error); return []; }   // JANGAN matikan fitur penilaian karena tabel ini
             if (['cp_tp_tingkat', 'penilaian'].includes(table)) { pnTersedia = false; return []; }
+            if (table === 'rapor_kelas' && isGM()) { console.warn('[Lentera] guru mapel tidak bisa membaca rapor_kelas (KKTP bawaan dipakai)', error); return []; }
             if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(table)) { rpTersedia = false; return []; }
             if (table === 'hafalan_agama') { haTersedia = false; return []; }
             throw error;
