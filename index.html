@@ -3895,7 +3895,7 @@ function pnRender() {
     h += `<div class="bg-white/95 p-4 rounded-3xl border border-slate-200/70 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label class="text-[11px] font-bold text-slate-500">Mata Pelajaran<select class="${SEL} w-full mt-1" onchange="pnPilih('mapel',this.value)">${pnOpts(pnS.mapel)}</select></label>
         <label class="text-[11px] font-bold text-slate-500">Capaian Pembelajaran (CP)<select class="${SEL} w-full mt-1" onchange="pnPilih('cp',this.value)">${cps.length ? cps.map((c, i) => `<option value="${c.id}" ${c.id === pnS.cp ? 'selected' : ''}>CP ${i + 1} — ${pnEsc((c.cp || '(belum diisi)').slice(0, 60))}</option>`).join('') : '<option>Belum ada CP</option>'}</select></label>
-        <label class="text-[11px] font-bold text-slate-500">Tujuan Pembelajaran (TP)<select class="${SEL} w-full mt-1" onchange="pnPilih('tp',this.value)"><option value="all">Semua TP dalam CP ini</option>${cp ? cp.tps.map((t, i) => `<option value="${t.id}" ${String(t.id) === String(pnS.tp) ? 'selected' : ''}>TP ${i + 1} — ${pnEsc((t.t || '').slice(0, 50))}</option>`).join('') : ''}</select></label>${cp ? `<div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2"><label class="text-[11px] font-bold text-slate-500 flex items-center gap-2">Kolom tugas<select class="${SEL}" onchange="pnPilih('nT',this.value)">${[4, 5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === nT ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="font-normal text-slate-400">(maksimal ${PN_MAXT} tugas per TP)</span></label>${can ? '<button onclick="pnOpenKolektif()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl"><i class="fa-solid fa-paste mr-1"></i> Input Nilai Kolektif</button>' : ''}</div>` : ''}</div>`;
+        <label class="text-[11px] font-bold text-slate-500">Tujuan Pembelajaran (TP)<select class="${SEL} w-full mt-1" onchange="pnPilih('tp',this.value)"><option value="all">Semua TP dalam CP ini</option>${cp ? cp.tps.map((t, i) => `<option value="${t.id}" ${String(t.id) === String(pnS.tp) ? 'selected' : ''}>TP ${i + 1} — ${pnEsc((t.t || '').slice(0, 50))}</option>`).join('') : ''}</select></label>${cp ? `<div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2"><label class="text-[11px] font-bold text-slate-500 flex items-center gap-2">Kolom tugas<select class="${SEL}" onchange="pnPilih('nT',this.value)">${Array.from({ length: PN_MAXT }, (_, i) => i + 1).map((n) => `<option value="${n}" ${n === nT ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="font-normal text-slate-400">(maksimal ${PN_MAXT} tugas per TP)</span></label>${can ? '<button onclick="pnOpenKolektif()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl"><i class="fa-solid fa-paste mr-1"></i> Input Nilai Kolektif</button>' : ''}</div>` : ''}</div>`;
     const nb = pnS.mapel.indexOf('pabp_') === 0 ? db.siswa.filter((s) => !s.agama).length : 0;
     if (kunci) h += `<div class="p-3 rounded-2xl bg-slate-100 border border-slate-300 text-xs text-slate-700">🔒 ${PN_KUNCI_PESAN}</div>`;
     if (nb) h += `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">${nb} siswa belum diisi agamanya di Data Siswa, sehingga belum muncul di daftar mapel agama.</div>`;
@@ -5797,6 +5797,15 @@ function pnPresetKelas(aspect, level) {
         };
         for (const t of TABLES.slice().reverse()) {
             const rows = del[t]; if (!rows.length || fails[t] || !tabelBolehSinkron(t)) continue;
+            // Rem pengaman: UI hanya menghapus siswa satu per satu. Bila sinkron hendak menghapus banyak siswa sekaligus
+            // (>= 5 dan >= separuh isi kelas), hampir pasti data gagal termuat, bukan kemauan pengguna -> tahan.
+            if (t === 'siswa') {
+                const total = Object.keys(snapshot[t] || {}).length;
+                if (rows.length >= 5 && total && rows.length >= total * 0.5) {
+                    mark(t, new Error('Penghapusan ' + rows.length + ' dari ' + total + ' siswa ditahan demi keamanan (kemungkinan data gagal termuat). Muat ulang halaman; data di server tidak diubah.'));
+                    continue;
+                }
+            }
             try {
                 for (let i = 0; i < rows.length; i += 100) {
                     const chunk = rows.slice(i, i + 100); let aman = chunk;
