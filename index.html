@@ -20,6 +20,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+    /* tanpa panah naik-turun pada kotak angka: nilai tidak berubah karena tergeser */
+    input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         /* iOS Safari Iframe & Mobile Layout Fix */
         html {
             -webkit-text-size-adjust: 100%;
@@ -104,6 +107,7 @@
     #print-area { --pf: 11pt; }
     #print-area[data-doc="presensi"] { --pf: 8.5pt; }
     #print-area[data-doc="leger"] { --pf: 9.5pt; }
+    #print-area[data-doc="rekap-nilai"] { --pf: 8.5pt; }
     #print-area[data-doc="presensi-pertemuan"] { --pf: 9.5pt; }
     #print-area table, #print-area th, #print-area td, #print-area p, #print-area li { font-size: var(--pf) !important; line-height: 1.3; }
     #print-area h2 { font-size: 16pt !important; } #print-area h3 { font-size: 13pt !important; } #print-area h4 { font-size: 10.5pt !important; }
@@ -922,6 +926,10 @@
                         <button onclick="renderCetak('nilai')" class="p-3 bg-white border hover:border-indigo-500 rounded-xl text-center transition shadow-sm font-medium text-xs text-slate-700">
                             <i class="fa-solid fa-award text-lg text-emerald-500 block mb-1"></i>
                             <span>Rekap Rapor Semester</span>
+                        </button>
+                        <button onclick="renderCetak('rekap-nilai')" class="p-3 bg-white border hover:border-indigo-500 rounded-xl text-center transition shadow-sm font-medium text-xs text-slate-700">
+                            <i class="fa-solid fa-table text-lg text-indigo-500 block mb-1"></i>
+                            <span>Rekapan Nilai CP &amp; TP</span>
                         </button>
                         <button onclick="renderCetak('leger')" class="p-3 bg-white border hover:border-indigo-500 rounded-xl text-center transition shadow-sm font-medium text-xs text-slate-700">
                             <i class="fa-solid fa-table-list text-lg text-emerald-500 block mb-1"></i>
@@ -3641,6 +3649,8 @@ function renderPerilaku() {
                 `;
             } else if (docType === 'nilai') {
                 bodyContent = currentRole === 'guru_mapel' ? pnCetakHtml() : rpCetakHtml();
+            } else if (docType === 'rekap-nilai') {
+                bodyContent = pnRekapCetakHtml();
             } else if (docType === 'leger') {
                 bodyContent = lgCetakHtml();
             } else if (docType === 'presensi-pertemuan') {
@@ -3787,7 +3797,7 @@ function renderPerilaku() {
             if (docType === 'lnum') bodyContent = lnCetakBody();
             printArea.dataset.doc = docType;
             printArea.dataset.rapor = bodyContent.indexOf('<!--RAW-->') === 0 ? '1' : '';
-            document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger' || docType === 'presensi-pertemuan');
+            document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger' || docType === 'presensi-pertemuan' || docType === 'rekap-nilai');
             printArea.innerHTML = bodyContent.indexOf('<!--RAW-->') === 0 ? bodyContent : kopHeader + bodyContent + ttBlock;
         }
     </script>
@@ -3836,7 +3846,16 @@ const pnS = { mapel: 'mtk', cp: null, tp: 'all' };
 let pnLastId = 0;
 const pnId = () => (pnLastId = Math.max(Date.now() * 10, pnLastId + 1));
 const pnEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pnCps = (m) => (db.cptp || []).filter((c) => c.mapel === m).sort((a, b) => a.id - b.id);
+const pnCps = (m) => (db.cptp || []).filter((c) => c.mapel === m && !c.arsip).sort((a, b) => a.id - b.id);
+/* CP/TP yang "dihapus" tidak dibuang: TP dipindah ke c.tpsX (tetap di kolom tps, bertanda x) dan CP ditandai urut = -1.
+   Nilai siswa tidak disentuh, jadi bisa dipulihkan. Kode lama yang membaca baris ini hanya melihat TP biasa. */
+function cptpFromRow(r) {
+    const semua = Array.isArray(r.tps) ? r.tps : [], arsip = Number(r.urut) === -1;
+    return { id: Number(r.id), mapel: r.mapel, cp: r.cp || '', tps: semua.filter((t) => !t.x), tpsX: semua.filter((t) => t.x), arsip: arsip, urut: arsip ? 0 : (r.urut || 0) };
+}
+function cptpToRow(c, K) {
+    return { id: Number(c.id), ta_id: pnTaOf(K), grup: pnGrupOf(K), semester: viewSem, mapel: c.mapel, cp: c.cp || '', tps: (c.tps || []).concat(c.tpsX || []), urut: c.arsip ? -1 : (c.urut || 0) };
+}
 const pnNum = (v) => (v === '' || v == null || isNaN(Number(v))) ? null : Math.max(0, Math.min(100, Number(v)));
 const pnAvg = (a) => { a = a.filter((x) => x !== null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
 const pnF = (v) => v === null ? '–' : Math.round(v);
@@ -3867,6 +3886,21 @@ function pnCpVal(r, cp) {
     if (t !== null) { s += t * PN_W.tugas; w += PN_W.tugas; }
     if (u !== null) { s += u * PN_W.uh; w += PN_W.uh; }
     return w ? s / w : null;   // Nilai CP = (rata-rata Nilai TP x1 + UH CP x2) / 3
+}
+/* Bahan deskripsi rapor per siswa & mapel. Mode TP: nilai tiap TP. Bila belum ada satu pun nilai TP (mis. guru hanya mengisi UH CP),
+   otomatis memakai CP supaya deskripsi tidak kosong (fb = true menandai pemakaian CP pengganti). */
+function pnDeskItems(m, sid, tpMode) {
+    const r = pnRec(m, sid), cps = pnCps(m);
+    const cpItems = cps.map((cp) => ({ text: cp.cp, v: pnCpVal(r, cp) }));
+    if (!tpMode) return { items: cpItems, fb: false };
+    const tpItems = [].concat(...cps.map((cp) => (cp.tps || []).map((tp) => ({ text: tp.t, v: pnNA(r, tp.id) })))).filter((x) => String(x.text || '').trim());
+    if (tpItems.some((x) => x.v !== null)) return { items: tpItems, fb: false };
+    return { items: cpItems, fb: cpItems.some((x) => x.v !== null) };
+}
+function pnDeskHiLo(items) {
+    const v = items.filter((x) => x.v !== null); let hi = null, lo = null;
+    if (v.length) { hi = v.reduce((a, b) => b.v > a.v ? b : a); lo = v.reduce((a, b) => b.v <= a.v ? b : a); if (lo === hi) lo = null; }
+    return [hi, lo];
 }
 function pnFinal(m, sid) {
     const r = pnRec(m, sid), rc = pnAvg(pnCps(m).map((c) => pnCpVal(r, c))), u = r ? pnNum(r.uas) : null;
@@ -3917,7 +3951,7 @@ function pnRender() {
     const num = (t) => cp.tps.indexOf(t) + 1, th = 'p-2 border border-slate-200 text-center';
     let hd1 = `<th rowspan="2" class="${th}">No</th><th rowspan="2" class="${th} text-left sticky left-0 bg-indigo-900">Nama Siswa</th>` + tps.map((t) => `<th colspan="${nT + 1}" class="${th}" title="${pnEsc(t.t)}">TP ${num(t)}</th>`).join('') + `<th rowspan="2" class="${th} bg-teal-700">UH CP</th><th rowspan="2" class="${th} bg-emerald-700">Nilai CP</th><th rowspan="2" class="${th} bg-purple-700">UAS</th>`;
     let hd2 = tps.map(() => Array.from({ length: nT }, (_, i) => 'T' + (i + 1)).concat('Nilai TP').map((x) => `<th class="${th} font-semibold">${x}</th>`).join('')).join('');
-    const inp = (v, a) => `<td class="p-1 border border-slate-100 text-center"><input type="number" min="0" max="100" step="any" inputmode="decimal" class="${INP}" value="${v == null ? '' : v}" ${can ? '' : 'disabled'} onchange="${a}"></td>`;
+    const inp = (v, a) => `<td class="p-1 border border-slate-100 text-center"><input type="text" data-nilai="1" autocomplete="off" inputmode="decimal" maxlength="6" class="${INP}" value="${v == null ? '' : String(v).replace('.', ',')}" ${can ? '' : 'disabled'} oninput="this.value=this.value.replace(/[^0-9.,]/g,'')" onchange="${a}"></td>`;
     const rows = pnSiswa(pnS.mapel).map((s, idx) => {
         const r = pnRec(pnS.mapel, s.id) || { tp: {} };
         const cells = tps.map((t) => {
@@ -3929,20 +3963,42 @@ function pnRender() {
     }).join('');
     h += `<div class="bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden"><div class="px-4 pt-3 text-[11px] text-slate-500">T1–T4 = nilai tugas · Nilai TP = rata-rata tugas · UH CP = ulangan harian CP · Nilai CP = (rata-rata Nilai TP × ${PN_W.tugas} + UH CP × ${PN_W.uh}) ÷ ${PN_W.tugas + PN_W.uh}. Kolom boleh dikosongkan.</div>
         <div class="overflow-x-auto p-3"><table class="text-xs whitespace-nowrap border-collapse"><thead class="bg-indigo-900 text-white"><tr>${hd1}</tr><tr>${hd2}</tr></thead><tbody>${rows || '<tr><td class="p-4 text-slate-500">Belum ada data siswa.</td></tr>'}</tbody></table></div></div>
-        <div class="bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden"><div class="px-4 pt-3 font-bold text-sm text-slate-800">Rekapan Nilai CP — ${pnMapelNama(pnS.mapel)}</div><div id="pn-rekap" class="overflow-x-auto p-3"></div></div>`;
+        <div class="bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden"><div class="px-4 pt-3 font-bold text-sm text-slate-800">Rekapan Nilai CP &amp; TP — ${pnMapelNama(pnS.mapel)}</div><div id="pn-rekap" class="overflow-x-auto p-3"></div></div>`;
     box.innerHTML = h; pnRekap();
+}
+/* Tabel rekap bertingkat: di bawah tiap CP ada kolom TP 1..n (rata-rata tugas), UH CP, lalu Nilai CP.
+   cetak=true -> gaya dokumen cetak (dipakai juga oleh Unduh Word/Excel/PDF). */
+function pnRekapTabel(m, cetak) {
+    const cps = pnCps(m), siswa = pnSiswa(m);
+    const bd = cetak ? 'border-slate-300' : 'border-slate-200', th = `p-2 border ${bd} text-center`, td = `p-2 border ${cetak ? 'border-slate-300' : 'border-slate-100'} text-center`;
+    const hb = cetak ? 'bg-indigo-900 text-white' : 'bg-slate-800 text-white', sb = cetak ? 'bg-indigo-800' : 'bg-slate-700';
+    const tpsOf = (c) => c.tps || [];
+    const cpHead = cps.map((c, i) => `<th class="${th}" colspan="${tpsOf(c).length + 2}" title="${pnEsc(c.cp)}">CP ${i + 1}</th>`).join('');
+    const subHead = cps.map((c) => tpsOf(c).map((t, j) => `<th class="${th} ${sb} font-semibold" title="${pnEsc(t.t)}">TP ${j + 1}</th>`).join('') + `<th class="${th} ${sb} font-semibold">UH CP</th><th class="${th} ${sb} font-semibold">Nilai CP</th>`).join('');
+    const head = `<thead class="${hb}"><tr><th class="${th}" rowspan="2">No</th><th class="${th} text-left" rowspan="2">Nama Siswa</th>${cpHead}<th class="${th}" rowspan="2">Rerata CP</th><th class="${th}" rowspan="2">UAS</th><th class="${th} ${cetak ? '' : 'bg-indigo-700'}" rowspan="2">Nilai Akhir</th><th class="${th}" rowspan="2">Predikat</th></tr><tr>${subHead}</tr></thead>`;
+    const body = siswa.map((s, idx) => {
+        const r = pnRec(m, s.id), f = pnFinal(m, s.id), rc = pnAvg(cps.map((c) => pnCpVal(r, c)));
+        const cpCells = cps.map((c) => tpsOf(c).map((t) => `<td class="${td}">${pnF(pnNA(r, t.id))}</td>`).join('') + `<td class="${td}">${pnF(r && r.uhcp ? pnNum(r.uhcp[c.id]) : null)}</td><td class="${td} font-semibold">${pnF(pnCpVal(r, c))}</td>`).join('');
+        return `<tr><td class="${td}">${idx + 1}</td><td class="p-2 border ${cetak ? 'border-slate-300' : 'border-slate-100'} font-bold">${pnEsc(s.nama)}</td>${cpCells}<td class="${td}">${pnF(rc)}</td><td class="${td}">${pnF(r && pnNum(r.uas) !== null ? pnNum(r.uas) : null)}</td><td class="${td} font-extrabold bg-indigo-50 text-indigo-900">${pnF(f)}</td><td class="${td}">${f === null ? '–' : pnPred(f)[1]}</td></tr>`;
+    }).join('');
+    const ket = `<p class="text-[10px] text-slate-500 mt-2">Keterangan: TP = rata-rata nilai tugas; Nilai CP = (rata-rata TP × ${PN_W.tugas} + UH CP × ${PN_W.uh}) ÷ ${PN_W.tugas + PN_W.uh}.</p>`;
+    return `<table class="text-xs whitespace-nowrap border-collapse w-full">${head}<tbody>${body}</tbody></table>${ket}`;
 }
 function pnRekap() {
     const el = document.getElementById('pn-rekap'); if (!el) return;
-    const cps = pnCps(pnS.mapel), m = pnS.mapel, th = 'p-2 border border-slate-200 text-center';
-    el.innerHTML = `<table class="text-xs whitespace-nowrap border-collapse w-full"><thead class="bg-slate-800 text-white"><tr><th class="${th}">No</th><th class="${th} text-left">Nama Siswa</th>${cps.map((c, i) => `<th class="${th}" title="${pnEsc(c.cp)}">CP ${i + 1}</th>`).join('')}<th class="${th}">Rerata CP</th><th class="${th}">UAS</th><th class="${th} bg-indigo-700">Nilai Akhir</th><th class="${th}">Predikat</th></tr></thead><tbody>` +
-        pnSiswa(m).map((s, idx) => {
-            const r = pnRec(m, s.id), f = pnFinal(m, s.id), rc = pnAvg(cps.map((c) => pnCpVal(r, c))), td = 'p-2 border border-slate-100 text-center';
-            return `<tr><td class="${td}">${idx + 1}</td><td class="p-2 border border-slate-100 font-bold">${pnEsc(s.nama)}</td>${cps.map((c) => `<td class="${td}">${pnF(pnCpVal(r, c))}</td>`).join('')}<td class="${td}">${pnF(rc)}</td><td class="${td}">${pnF(r && pnNum(r.uas) !== null ? pnNum(r.uas) : null)}</td><td class="${td} font-extrabold bg-indigo-50 text-indigo-900">${pnF(f)}</td><td class="${td}">${f === null ? '–' : pnPred(f)[1]}</td></tr>`;
-        }).join('') + '</tbody></table>';
+    el.innerHTML = pnRekapTabel(pnS.mapel, false);
+}
+/* Dokumen cetak "Rekapan Nilai CP & TP" (Pusat Cetak Dokumen) */
+function pnRekapCetakHtml() {
+    if (pnLock() && !pnAllowed(pnLock())) return PN_TIDAK;
+    const L = pnLock(), m = L ? L : (window.pnCetakMapel || pnS.mapel), c = db.config || {};
+    return `<div class="text-center mb-4"><h3 class="font-bold text-sm uppercase text-slate-800">REKAPAN NILAI CP &amp; TP — ${pnEsc(pnMapelNama(m)).toUpperCase()}</h3>
+        <p class="text-xs text-slate-600">Kelas: ${pnEsc(rpKelas(c.kelas))} | Semester: ${pnEsc(c.semester)} | Tahun Ajaran: ${pnEsc(c.ta)}</p>
+        <div class="no-print mt-2"><select class="${SEL}" onchange="window.pnCetakMapel=this.value;renderCetak('rekap-nilai')">${pnOpts(m)}</select></div></div>
+        <div class="overflow-x-auto">${pnRekapTabel(m, true)}</div>`;
 }
 function pnSet(sid, tpId, kind, i, el) {
-    const v = pnNum(el.value); if (v !== null) el.value = v; else el.value = '';
+    const v = pnNum(String(el.value).replace(',', '.')); if (v !== null) el.value = String(v).replace('.', ','); else el.value = '';   // desimal boleh koma
     const r = pnRec(pnS.mapel, sid, true);
     if (kind === 'uas') r.uas = v;
     else if (kind === 'uhcp') { r.uhcp = r.uhcp || {}; r.uhcp[tpId] = v; }
@@ -3956,20 +4012,30 @@ function pnSet(sid, tpId, kind, i, el) {
 }
 
 /* ---------- Navigasi keyboard tabel nilai ----------
-   Enter = pindah ke kolom kanan (di ujung baris lanjut ke baris berikutnya, Shift+Enter = mundur)
-   Panah Bawah / Atas = pindah ke kolom yang sama di baris bawah / atas (angka tidak ikut naik-turun) */
+   Enter = kolom kanan (di ujung baris lanjut ke baris berikutnya, Shift+Enter = mundur)
+   Panah Bawah / Atas = baris bawah / atas di kolom yang sama
+   Panah Kanan / Kiri = kolom sebelah, HANYA bila seluruh isi terpilih atau kursor sudah di ujung angka;
+   selain itu panah menggerakkan kursor di dalam angka seperti biasa (supaya angka bisa diperbaiki). */
 document.addEventListener('keydown', function (e) {
     const el = e.target;
-    if (!el || el.tagName !== 'INPUT' || el.type !== 'number' || e.isComposing) return;
-    const k = e.key; if (k !== 'Enter' && k !== 'ArrowDown' && k !== 'ArrowUp') return;
+    if (!el || el.tagName !== 'INPUT' || !el.dataset || !el.dataset.nilai || e.isComposing) return;
+    const k = e.key; if (['Enter', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].indexOf(k) < 0) return;
     const tr = el.closest('#tab-nilai tbody tr'); if (!tr) return;
-    const ins = (row) => row ? Array.from(row.querySelectorAll('input[type="number"]:not([disabled])')) : [];
+    const ins = (row) => row ? Array.from(row.querySelectorAll('input[data-nilai]:not([disabled])')) : [];
     const mine = ins(tr), idx = mine.indexOf(el); let target = null;
-    if (k === 'Enter') target = e.shiftKey ? (mine[idx - 1] || ins(tr.previousElementSibling).pop()) : (mine[idx + 1] || ins(tr.nextElementSibling)[0]);
+    if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        const len = el.value.length, a = el.selectionStart, b = el.selectionEnd, kanan = k === 'ArrowRight';
+        if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (!(a === 0 && b === len) && !(a === b && (kanan ? a === len : a === 0))) return;   // masih ada isi di arah itu -> kursor biasa
+        target = kanan ? mine[idx + 1] : mine[idx - 1];
+        if (!target) return;
+    } else if (k === 'Enter') target = e.shiftKey ? (mine[idx - 1] || ins(tr.previousElementSibling).pop()) : (mine[idx + 1] || ins(tr.nextElementSibling)[0]);
     else target = ins(k === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling)[idx];
-    e.preventDefault();                                   // cegah angka naik/turun & submit
+    e.preventDefault();
     if (target) { target.focus(); try { target.select(); } catch (x) { /* abaikan */ } }
 });
+/* Gulir mouse/trackpad tidak boleh mengubah isi kotak angka mana pun */
+document.addEventListener('wheel', function () { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.type === 'number') a.blur(); }, { passive: true });
 
 /* ---------- Input CP & TP ---------- */
 function pnRenderCp() {
@@ -3995,27 +4061,62 @@ function pnRenderCp() {
         <div class="flex flex-wrap gap-2"><button onclick="pnSimpanCp(${c.id}, false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan CP</button>
         <button onclick="pnSimpanCp(${c.id}, true)" class="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-slate-800 text-white text-xs font-semibold"><i class="fa-solid fa-plus mr-1"></i> Simpan &amp; Tambah CP Baru</button></div></div></div>`).join('') ||
         '<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada CP untuk mapel ini. Klik <b>Tambah CP</b> atau tempel sekaligus di bawah.</div>';
+    h += pnTrashHtml(dis);
     h += `<details class="bg-white/95 p-4 rounded-3xl border border-slate-200/70 shadow-sm"><summary class="text-xs font-bold text-indigo-800 cursor-pointer">Cara cepat: tempel banyak CP &amp; TP sekaligus (dari Word/Excel)</summary>
         <p class="text-[11px] text-slate-500 mt-2">Awali baris CP dengan <b>CP:</b> dan baris TP dengan <b>TP:</b> (nomor boleh ditulis). Contoh:<br><code>CP: Memahami bilangan cacah sampai 10.000<br>TP: Membaca dan menulis bilangan cacah<br>TP: Membandingkan bilangan cacah</code></p>
         <textarea id="cptp-paste" rows="6" ${dis} class="w-full mt-2 border border-slate-200 rounded-xl p-3 text-sm"></textarea>
         <button onclick="pnImpor()" class="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">Tambahkan ke ${pnMapelNama(pnS.mapel)}</button></details>`;
     if (kunci) h = `<div class="p-3 rounded-2xl bg-slate-100 border border-slate-300 text-xs text-slate-700">🔒 ${PN_KUNCI_PESAN}</div>` + h;
     box.innerHTML = h;
-    if (kunci) box.querySelectorAll('button[onclick^="pnSimpanCp"],button[onclick^="pnAddCp"],button[onclick^="pnDelCp"],button[onclick^="pnAddTp"],button[onclick^="pnDelTp"],button[onclick^="pnOpenSalin"],button[onclick^="pnImpor"]').forEach((b) => b.classList.add('hidden'));
+    if (kunci) box.querySelectorAll('button[onclick^="pnSimpanCp"],button[onclick^="pnAddCp"],button[onclick^="pnDelCp"],button[onclick^="pnAddTp"],button[onclick^="pnDelTp"],button[onclick^="pnOpenSalin"],button[onclick^="pnImpor"],button[onclick^="pnTrash"]').forEach((b) => b.classList.add('hidden'));
 }
 function pnAddCp() { (db.cptp = db.cptp || []).push({ id: pnId(), mapel: pnS.mapel, cp: '', tps: [{ id: pnId(), t: '' }], urut: 0 }); pnRenderCp(); syncToCloud(); }
 function pnCpText(id, el) { const c = db.cptp.find((x) => x.id === id); if (c) { c.cp = el.value.trim(); syncToCloud(); } }
 function pnDelCp(id) {
-    if (!confirm('Hapus CP ini beserta semua TP dan nilai di dalamnya?')) return;
-    const c = db.cptp.find((x) => x.id === id); if (c) { c.tps.forEach((t) => pnPurge(c.mapel, t.id)); Object.values((db.pn && db.pn[c.mapel]) || {}).forEach((r) => { if (r.uhcp) delete r.uhcp[id]; }); }
-    db.cptp = db.cptp.filter((x) => x.id !== id); pnRenderCp(); syncToCloud();
+    if (!confirm('Hapus CP ini? Nilai siswa TETAP tersimpan. CP dipindah ke daftar "Dihapus" di bagian bawah halaman dan bisa dipulihkan kapan saja.')) return;
+    const c = db.cptp.find((x) => x.id === id); if (!c) return;
+    c.arsip = true; pnRenderCp(); syncToCloud();
 }
 function pnAddTp(cid) { const c = db.cptp.find((x) => x.id === cid); if (!c) return; c.tps.push({ id: pnId(), t: '' }); pnRenderCp(); syncToCloud(); }
 function pnTpText(cid, tid, el) { const c = db.cptp.find((x) => x.id === cid), t = c && c.tps.find((x) => x.id === tid); if (t) { t.t = el.value.trim(); syncToCloud(); } }
 function pnDelTp(cid, tid) {
-    if (!confirm('Hapus TP ini beserta nilainya?')) return;
+    if (!confirm('Hapus TP ini? Nilai siswa TETAP tersimpan. TP dipindah ke daftar "Dihapus" di bagian bawah halaman dan bisa dipulihkan.')) return;
     const c = db.cptp.find((x) => x.id === cid); if (!c) return;
-    c.tps = c.tps.filter((t) => t.id !== tid); pnPurge(c.mapel, tid); pnRenderCp(); syncToCloud();
+    const t = c.tps.find((x) => x.id === tid); if (!t) return;
+    c.tps = c.tps.filter((x) => x.id !== tid); c.tpsX = (c.tpsX || []).concat([Object.assign({}, t, { x: Date.now() })]);
+    pnRenderCp(); syncToCloud();
+}
+/* Daftar "Dihapus": pulihkan atau hapus permanen (hanya hapus permanen yang membuang nilai) */
+function pnTrashHtml(dis) {
+    const m = pnS.mapel, it = [];
+    (db.cptp || []).filter((c) => c.mapel === m).forEach((c) => {
+        if (c.arsip) it.push({ j: 'CP', cid: c.id, tid: 0, teks: c.cp, info: (c.tps || []).length + (c.tpsX || []).length + ' TP di dalamnya' });
+        else (c.tpsX || []).forEach((t) => it.push({ j: 'TP', cid: c.id, tid: t.id, teks: t.t, info: 'dari CP: ' + String(c.cp || '').slice(0, 50) }));
+    });
+    if (!it.length) return '';
+    const bt = (fn, cid, tid, lbl, cls) => `<button onclick="${fn}(${cid},${tid})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${cls}">${lbl}</button>`;
+    return `<details class="bg-amber-50/70 p-4 rounded-3xl border border-amber-200 shadow-sm"><summary class="text-xs font-bold text-amber-800 cursor-pointer">Dihapus (${it.length}) — nilai siswa masih tersimpan</summary>
+        <div class="mt-3 space-y-2">${it.map((x) => `<div class="flex flex-wrap items-center gap-2 bg-white border border-amber-200 rounded-xl p-2 text-xs">
+            <span class="font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">${x.j}</span>
+            <span class="flex-1 min-w-[10rem] text-slate-700">${pnEsc(String(x.teks || '(kosong)').slice(0, 140))}<span class="block text-[10px] text-slate-400">${pnEsc(x.info)}</span></span>
+            ${dis ? '' : bt('pnTrashPulih', x.cid, x.tid, 'Pulihkan', 'bg-emerald-50 text-emerald-700') + bt('pnTrashHapus', x.cid, x.tid, 'Hapus permanen', 'bg-rose-50 text-rose-600')}</div>`).join('')}</div></details>`;
+}
+function pnTrashPulih(cid, tid) {
+    const c = db.cptp.find((x) => x.id === cid); if (!c) return;
+    if (tid) { const t = (c.tpsX || []).find((x) => x.id === tid); if (!t) return; c.tpsX = c.tpsX.filter((x) => x.id !== tid); const b = Object.assign({}, t); delete b.x; c.tps.push(b); }
+    else c.arsip = false;
+    pnRenderCp(); syncToCloud();
+}
+function pnTrashHapus(cid, tid) {
+    if (!confirm('Hapus PERMANEN? Nilai siswa pada ' + (tid ? 'TP' : 'CP dan semua TP-nya') + ' ikut terhapus dan tidak bisa dikembalikan.')) return;
+    const c = db.cptp.find((x) => x.id === cid); if (!c) return;
+    if (tid) { c.tpsX = (c.tpsX || []).filter((x) => x.id !== tid); pnPurge(c.mapel, tid); }
+    else {
+        (c.tps || []).concat(c.tpsX || []).forEach((t) => pnPurge(c.mapel, t.id));
+        Object.values((db.pn && db.pn[c.mapel]) || {}).forEach((r) => { if (r.uhcp) delete r.uhcp[cid]; });
+        db.cptp = db.cptp.filter((x) => x.id !== cid);
+    }
+    pnRenderCp(); syncToCloud();
 }
 function pnPurge(m, tid) { Object.values((db.pn && db.pn[m]) || {}).forEach((r) => { if (r.tp) delete r.tp[tid]; }); }
 function pnImpor() {
@@ -4036,25 +4137,26 @@ function pnCetakHtml() {
     if (pnLock() && !pnAllowed(pnLock())) return PN_TIDAK;
     const L = pnLock(), m = L ? L : (window.pnCetakMapel || pnS.mapel), cps = pnCps(m), c = db.config || {};
     const low = (s) => { s = String(s || '').trim().replace(/[.\s]+$/, ''); return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; };
-    const desc = (x) => x ? `${pnPred(x.v)[2]} ${low(x.c.cp)}.` : '–';
+    const tpMode = (db.raporKelas || {}).dasar === 'tp';
+    const desc = (x) => x ? `${pnPred(x.v)[2]} ${low(x.text)}.` : '–';
+    let nFb = 0;
     const rows = pnSiswa(m).map((s, idx) => {
-        const r = pnRec(m, s.id), f = pnFinal(m, s.id), v = cps.map((cp) => ({ c: cp, v: pnCpVal(r, cp) })).filter((x) => x.v !== null);
-        let hi = null, lo = null;
-        if (v.length) { hi = v.reduce((a, b) => b.v > a.v ? b : a); lo = v.reduce((a, b) => b.v <= a.v ? b : a); if (lo === hi) lo = null; }
+        const f = pnFinal(m, s.id), d = pnDeskItems(m, s.id, tpMode), hl = pnDeskHiLo(d.items), hi = hl[0], lo = hl[1];
+        if (d.fb) nFb++;
         const td = 'p-2 border border-slate-300 align-top';
-        return `<tr><td class="${td} text-center">${idx + 1}</td><td class="${td} font-bold">${pnEsc(s.nama)}</td><td class="${td} text-center font-extrabold">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f)[1]}</td><td class="${td} whitespace-normal">${pnEsc(desc(hi))}</td><td class="${td} whitespace-normal">${pnEsc(desc(lo))}</td></tr>`;
+        return `<tr><td class="${td} text-center">${idx + 1}</td><td class="${td} font-bold">${pnEsc(s.nama)}${d.fb ? ' *' : ''}</td><td class="${td} text-center font-extrabold">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f)[1]}</td><td class="${td} whitespace-normal">${pnEsc(desc(hi))}</td><td class="${td} whitespace-normal">${pnEsc(desc(lo))}</td></tr>`;
     }).join('');
     const th = 'p-2 border border-slate-300';
     return `<div class="text-center mb-4"><h3 class="font-bold text-sm uppercase text-slate-800">REKAP NILAI AKHIR &amp; DESKRIPSI CAPAIAN — ${pnEsc(pnMapelNama(m)).toUpperCase()}</h3>
         <p class="text-xs text-slate-600">Kelas: ${pnEsc(rpKelas(c.kelas))} | Semester: ${pnEsc(c.semester)} | Tahun Ajaran: ${pnEsc(c.ta)}</p>
         <div class="no-print mt-2"><select class="${SEL}" onchange="window.pnCetakMapel=this.value;renderCetak('nilai')">${pnOpts(m)}</select></div></div>
-        <table class="w-full text-xs text-left border-collapse border border-slate-300"><thead><tr class="bg-indigo-900 text-white font-bold text-center"><th class="${th} w-8">No</th><th class="${th} text-left">Nama Siswa</th><th class="${th}">Nilai Akhir</th><th class="${th}">Predikat</th><th class="${th} w-1/3">Deskripsi Nilai Tertinggi</th><th class="${th} w-1/3">Deskripsi Nilai Terendah</th></tr></thead><tbody>${rows}</tbody></table>`;
+        <table class="w-full text-xs text-left border-collapse border border-slate-300"><thead><tr class="bg-indigo-900 text-white font-bold text-center"><th class="${th} w-8">No</th><th class="${th} text-left">Nama Siswa</th><th class="${th}">Nilai Akhir</th><th class="${th}">Predikat</th><th class="${th} w-1/3">Deskripsi Nilai Tertinggi</th><th class="${th} w-1/3">Deskripsi Nilai Terendah</th></tr></thead><tbody>${rows}</tbody></table>${nFb ? '<p class="text-[10px] text-slate-500 mt-2">* Deskripsi memakai CP karena nilai TP belum diisi.</p>' : ''}`;
 }
 </script>
 
 <script>
 /* ===== UNDUH DOKUMEN CETAK: Word, Excel, PDF ===== */
-const CETAK_NAMA = { presensi: 'Presensi-Bulanan', 'presensi-pertemuan': 'Presensi-Per-Pertemuan', 'nilai-harian': 'Nilai-Harian', 'presensi-semester': 'Presensi-Semester', hafalan: 'Hafalan', perilaku: 'Jurnal-Sikap', perkembangan: 'Catatan-Perkembangan', lnum: 'Literasi-Numerasi', nilai: 'Rekap-Nilai-Akhir', agenda: 'Agenda-KBM', saran: 'Rekap-Saran', siswa: 'Data-Siswa' };
+const CETAK_NAMA = { presensi: 'Presensi-Bulanan', 'presensi-pertemuan': 'Presensi-Per-Pertemuan', 'nilai-harian': 'Nilai-Harian', 'rekap-nilai': 'Rekapan-Nilai-CP-TP', 'presensi-semester': 'Presensi-Semester', hafalan: 'Hafalan', perilaku: 'Jurnal-Sikap', perkembangan: 'Catatan-Perkembangan', lnum: 'Literasi-Numerasi', nilai: 'Rekap-Nilai-Akhir', agenda: 'Agenda-KBM', saran: 'Rekap-Saran', siswa: 'Data-Siswa' };
 const cdTxt = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const cdLatin = (s) => cdTxt(s).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xFF]/g, '');
 const cdEsc = (s) => cdTxt(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -4106,7 +4208,7 @@ function cdWord(B) {
             h += '<br clear="all" style="page-break-before:always">';
         } else {
             h += '<table style="width:100%;margin-top:24pt;border-collapse:collapse"><tr>' + b.cols.map((c) => '<td style="width:' + Math.floor(100 / b.cols.length) + '%;text-align:center;vertical-align:top;font-size:11pt">' +
-                c.map((x, i) => (i === 2 ? gap + gap + gap : '') + `<p style="margin:0">${cdEsc(x)}</p>`).join('') + '</td>').join('') + '</tr></table>';
+                c.map((x, i) => (i === 2 ? (rapor ? gap + gap + gap + gap : gap + gap + gap) : '') + `<p style="margin:0">${cdEsc(x)}</p>`).join('') + '</td>').join('') + '</tr></table>';
         }
     });
     const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Dokumen</title>
@@ -4153,7 +4255,7 @@ async function cdPdf(B) {
             doc.addPage(); y = M + 4;
         } else {
             need(45); y += 8; const cw = (W - 2 * M) / b.cols.length; let ymax = y;
-            b.cols.forEach((c, i) => { let yy = y; c.forEach((x, j) => { if (j === 2) yy += 16; doc.setFont(FT, j === 2 ? 'bold' : 'normal'); doc.setFontSize(10.5); doc.text(cdLatin(x), M + cw * i + cw / 2, yy, { align: 'center' }); yy += 5; }); ymax = Math.max(ymax, yy); });
+            b.cols.forEach((c, i) => { let yy = y; c.forEach((x, j) => { if (j === 2) yy += rapor ? 21 : 16; doc.setFont(FT, j === 2 ? 'bold' : 'normal'); doc.setFontSize(10.5); doc.text(cdLatin(x), M + cw * i + cw / 2, yy, { align: 'center' }); yy += 5; }); ymax = Math.max(ymax, yy); });
             y = ymax;
         }
     });
@@ -4186,11 +4288,11 @@ async function pnOpenSalin() {
     if (!pnTersedia) return alert('Fitur ini belum aktif di database. Jalankan update_v5_penilaian.sql dan update_v10_cptp_tingkat.sql terlebih dahulu.');
     const L = pnLock(); if (L !== null) { if (!L) return; pnS.mapel = L; }
     try {
-        const a = await sb.from('cp_tp_tingkat').select('id,ta_id,grup,semester,cp,tps').eq('mapel', pnS.mapel);
+        const a = await sb.from('cp_tp_tingkat').select('id,ta_id,grup,semester,cp,tps,urut').eq('mapel', pnS.mapel);
         if (a.error) throw a.error;
         const taNow = pnTaOf(activeKelasId), gNow = pnGrupOf(activeKelasId);
         pnSalinGrup = {};
-        (a.data || []).forEach((r) => { if (r.ta_id === taNow && r.grup === gNow && r.semester === viewSem) return; const key = `${r.ta_id}|${r.grup}|${r.semester}`; (pnSalinGrup[key] = pnSalinGrup[key] || []).push(r); });
+        (a.data || []).forEach((r) => { if (Number(r.urut) === -1 || (r.ta_id === taNow && r.grup === gNow && r.semester === viewSem)) return; const key = `${r.ta_id}|${r.grup}|${r.semester}`; (pnSalinGrup[key] = pnSalinGrup[key] || []).push(r); });
         const keys = Object.keys(pnSalinGrup).map((k) => { const [t, g, s] = k.split('|'); return { k: k, now: t === taNow, t: `${taNama(t) || 'Tahun ajaran lain'} • ${pnGrupLabel(g)} • Semester ${s} — ${pnSalinGrup[k].length} CP` }; })
             .sort((x, y) => (y.now - x.now) || y.t.localeCompare(x.t));
         if (!keys.length) return alert('Belum ada CP & TP untuk mapel ini di semester, tingkat, atau tahun ajaran lain yang bisa disalin.');
@@ -4206,7 +4308,7 @@ function pnProsesSalin() {
     if (ada && !confirm(`Mapel ini sudah memiliki ${ada} CP di semester ini. ${rows.length} CP salinan akan DITAMBAHKAN di bawahnya. Lanjutkan?`)) return;
     db.cptp = db.cptp || [];
     let nTp = 0;
-    rows.forEach((r) => { const tps = (r.tps || []).map((t) => { nTp++; return { id: pnId(), t: t.t || '' }; }); db.cptp.push({ id: pnId(), mapel: pnS.mapel, cp: r.cp || '', tps: tps, urut: 0 }); });
+    rows.forEach((r) => { const tps = (r.tps || []).filter((t) => !t.x).map((t) => { nTp++; return { id: pnId(), t: t.t || '' }; }); db.cptp.push({ id: pnId(), mapel: pnS.mapel, cp: r.cp || '', tps: tps, urut: 0 }); });
     mdClose('modal-salin-cp'); pnRenderCp(); syncToCloud();
     alert(`${rows.length} CP dan ${nTp} TP berhasil disalin.`);
 }
@@ -4265,16 +4367,25 @@ function rpTingkat(k) {
 const rpKelas = (k) => String(k || '').replace(/^\s*kelas\s+/i, '');   // nama kelas tanpa kata "Kelas" di depan (agar tidak ganda)
 const rpFase = (k) => { const n = rpTingkat(k); return n ? (n <= 2 ? 'A' : n <= 4 ? 'B' : 'C') : ''; };
 function rpCapaian(m, sid) {
-    const r = pnRec(m, sid), f = pnFinal(m, sid), tpMode = (db.raporKelas || {}).dasar === 'tp';
-    // dasar deskripsi: CP (nilai CP) atau TP (nilai tiap TP = rata-rata tugas)
-    const items = tpMode
-        ? [].concat(...pnCps(m).map((cp) => (cp.tps || []).map((tp) => ({ text: tp.t, v: pnNA(r, tp.id) })))).filter((x) => String(x.text || '').trim())
-        : pnCps(m).map((cp) => ({ text: cp.cp, v: pnCpVal(r, cp) }));
-    const v = items.filter((x) => x.v !== null);
-    let hi = null, lo = null;
-    if (v.length) { hi = v.reduce((a, b) => b.v > a.v ? b : a); lo = v.reduce((a, b) => b.v <= a.v ? b : a); if (lo === hi) lo = null; }
+    const f = pnFinal(m, sid), tpMode = (db.raporKelas || {}).dasar === 'tp';
+    // dasar deskripsi: CP (nilai CP) atau TP (nilai tiap TP = rata-rata tugas); bila TP belum bernilai -> otomatis CP
+    const d = pnDeskItems(m, sid, tpMode), hl = pnDeskHiLo(d.items);
     const k = (x) => x ? `${pnPred(x.v)[2]} ${rpLow(x.text)}.` : '';
-    return { f: f, hi: k(hi), lo: k(lo) };
+    return { f: f, hi: k(hl[0]), lo: k(hl[1]), fb: d.fb };
+}
+/* Catatan di menu Rapor: mapel yang deskripsinya memakai CP karena nilai TP belum diisi */
+function rpFallbackInfo() {
+    if ((db.raporKelas || {}).dasar !== 'tp') return [];
+    const out = [];
+    rpMapelList().forEach((x) => {
+        let n = 0; (db.siswa || []).forEach((s) => { const m = rpKey(x[0], s); if (m && pnDeskItems(m, s.id, true).fb) n++; });
+        if (n) out.push(`${x[1]} (${n} siswa)`);
+    });
+    return out;
+}
+function rpFallbackCardHtml(card) {
+    const l = rpFallbackInfo(); if (!l.length) return '';
+    return `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800"><b>Deskripsi memakai CP</b> karena nilai TP belum diisi guru mapel: ${l.map(pnEsc).join('; ')}. Setelah nilai TP diisi, deskripsi otomatis beralih ke TP.</div>`;
 }
 function presensiSemesterRekap(sid) {
     let hh = 0, s = 0, i = 0, a = 0;
@@ -4315,10 +4426,10 @@ function rpHtml(s) {
         <table class="w-full border-collapse border border-slate-400 text-xs mt-3"><thead><tr class="bg-slate-200"><th class="${td} text-center w-8">No.</th><th class="${td} text-center">Ekstrakurikuler</th><th class="${td} text-center">Keterangan</th></tr></thead><tbody>${ekRows}</tbody></table>
         ${box('Catatan Wali Kelas', pnEsc(d.catatan || '-'))}
         <table class="border-collapse border border-slate-400 text-xs mt-3" style="width:40%"><thead><tr><th colspan="2" class="${td} bg-slate-200 text-center font-bold">Ketidakhadiran</th></tr></thead><tbody><tr><td class="${td}">Sakit</td><td class="${td}">: ${ab.s} hari</td></tr><tr><td class="${td}">Izin</td><td class="${td}">: ${ab.i} hari</td></tr><tr><td class="${td}">Tanpa Keterangan</td><td class="${td}">: ${ab.a} hari</td></tr></tbody></table>
-        ${kep}${box('Tanggapan Orang Tua/ Wali Murid', pnEsc(d.tanggapan || ''), '4cm')}
-        <div class="grid grid-cols-3 gap-4 mt-6 text-center text-xs"><div><p>&nbsp;</p><p class="mb-12">Orang Tua/Wali Murid</p><p>(..............................)</p><p>&nbsp;</p></div>
-        <div><p>&nbsp;</p><p class="mb-12">Kepala Sekolah</p><p class="font-bold underline">${pnEsc(c.kepsekNama)}</p><p>NIP. ${pnEsc(c.kepsekNip)}</p></div>
-        <div><p>${pnEsc(c.kota)}, ${rpTanggal()}</p><p class="mb-12">Wali Kelas</p><p class="font-bold underline">${pnEsc(c.guruNama)}</p><p>NIP. ${pnEsc(c.guruNip)}</p></div></div></div>`;
+        ${kep}${box('Tanggapan Orang Tua/ Wali Murid', pnEsc(d.tanggapan || ''), '2cm')}
+        <div class="grid grid-cols-3 gap-4 mt-6 text-center text-xs"><div><p>&nbsp;</p><p class="mb-16">Orang Tua/Wali Murid</p><p>(..............................)</p><p>&nbsp;</p></div>
+        <div><p>&nbsp;</p><p class="mb-16">Kepala Sekolah</p><p class="font-bold underline">${pnEsc(c.kepsekNama)}</p><p>NIP. ${pnEsc(c.kepsekNip)}</p></div>
+        <div><p>${pnEsc(c.kota)}, ${rpTanggal()}</p><p class="mb-16">Wali Kelas</p><p class="font-bold underline">${pnEsc(c.guruNama)}</p><p>NIP. ${pnEsc(c.guruNip)}</p></div></div></div>`;
 }
 function rpCetakHtml() {
     if (!db.siswa.length) return '<!--RAW--><p class="text-center text-sm text-slate-500">Belum ada data siswa.</p>';
@@ -4388,7 +4499,7 @@ function rpSetEkskul(i, f, v) { const r = rpRec(); r.ekskul = r.ekskul || [{}, {
 function rpRender() {
     const box = document.getElementById('rapor-box'); if (!box) return;
     const dis = roleCanWrite('rapor') ? '' : 'disabled', IN = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-60';
-    let h = rpTersedia ? '' : '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">Fitur ini belum aktif di database. Jalankan <code>update_v9_rapor_libur.sql</code> di Supabase SQL Editor, lalu muat ulang halaman.</div>';
+    let h = rpTersedia ? '' : '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">Fitur ini belum aktif di database. Jalankan <code>update_v9_rapor_libur.sql</code> di Supabase SQL Editor, lalu muat ulang halaman.<div class="font-normal mt-1 break-words">Detail error: ' + pnEsc(Object.keys(window.LENTERA_ERR || {}).filter((k) => ['rapor', 'rapor_kelas', 'libur_akademik'].includes(k)).map((k) => k + ' → ' + window.LENTERA_ERR[k]).join(' | ') || '-') + '</div></div>';
     if (!db.siswa.length) { box.innerHTML = h + '<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada data siswa pada kelas ini.</div>'; return; }
     if (!db.siswa.find((x) => x.id === rpSel)) rpSel = db.siswa[0].id;
     const s = db.siswa.find((x) => x.id === rpSel), d = (db.rapor && db.rapor[s.id]) || {}, rk = db.raporKelas || {}, ab = rpAbsen(s.id), ek = d.ekskul || [{}, {}, {}];
@@ -4399,7 +4510,7 @@ function rpRender() {
         ${lb('Nama Seni (Pilihan) kelas ini', `<input type="text" ${dis} value="${pnEsc(rk.seni || '')}" placeholder="Seni Rupa" class="${IN} mt-1" onchange="rpSetKelas('seni',this.value)">`)}
         ${lb('Deskripsi rapor berdasarkan', `<select ${dis} class="${IN} mt-1" onchange="rpSetKelas('dasar',this.value)"><option value="cp" ${rk.dasar !== 'tp' ? 'selected' : ''}>Capaian Pembelajaran (CP)</option><option value="tp" ${rk.dasar === 'tp' ? 'selected' : ''}>Tujuan Pembelajaran (TP)</option></select>`)}</div>
         ${lb('Kokurikuler (berlaku untuk semua siswa, bisa diganti per siswa)', `<textarea rows="3" ${dis} class="${IN} mt-1" onchange="rpSetKelas('koku',this.value)">${pnEsc(rk.koku || '')}</textarea>`)}</div>
-        ${rpKktpCardHtml(dis, IN, card)}
+        ${rpFallbackCardHtml(card)}${rpKktpCardHtml(dis, IN, card)}
         <div class="${card}"><div class="flex items-center gap-2"><button onclick="rpGeser(-1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">‹</button>
         <select class="${IN} font-bold text-indigo-700" onchange="rpPilih(this.value)">${db.siswa.map((x, i) => `<option value="${x.id}" ${x.id === rpSel ? 'selected' : ''}>${i + 1}. ${pnEsc(x.nama)}</option>`).join('')}</select>
         <button onclick="rpGeser(1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">›</button></div>
@@ -4654,6 +4765,30 @@ function syncStatus() {
     if (n > 0) return { ikon: '🟡', teks: `${n} perubahan belum terkirim`, chip: 'bg-amber-100 text-amber-800', border: 'border-amber-300' };
     return { ikon: '🟢', teks: 'Tersinkron', chip: 'bg-emerald-100 text-emerald-700', border: 'border-slate-200/70' };
 }
+/* ---------- Unduh cadangan data kelas (JSON; baris persis seperti di tabel Supabase sehingga bisa dipulihkan) ---------- */
+const CADANGAN_KEY = 'LENTERA_CADANGAN_TERAKHIR';
+function cadanganTerakhir() { try { return Number(localStorage.getItem(CADANGAN_KEY)) || 0; } catch (e) { return 0; } }
+function cadanganInfoHtml() {
+    const t = cadanganTerakhir(), lama = !t || (Date.now() - t) > 7 * 864e5;
+    return `<p class="text-xs ${lama ? 'text-amber-700 font-semibold' : 'text-slate-500'} mt-1">Cadangan terakhir diunduh: ${t ? syncFormat(t) : 'belum pernah di perangkat ini'}${lama ? ' — disarankan mengunduh cadangan tiap minggu.' : ''}</p>`;
+}
+async function unduhCadangan() {
+    try {
+        if (!activeKelasId) return alert('Belum ada kelas aktif untuk dicadangkan.');
+        const n = countPending();
+        if (n > 0 && !confirm(`Ada ${n} perubahan yang belum terkirim ke server. Cadangan memuat data yang tampil di layar, termasuk yang belum terkirim. Lanjutkan?`)) return;
+        await ensureTables(lazySet());            // muat dulu tabel yang dimuat belakangan agar cadangan lengkap
+        const R = toRows(db), tabel = {}, jumlah = {};
+        Object.keys(R).forEach((t) => { if (R[t] && R[t].length) { tabel[t] = R[t]; jumlah[t] = R[t].length; } });
+        const c = db.config || {}, total = Object.values(jumlah).reduce((a, b) => a + b, 0);
+        const paket = { aplikasi: 'Lentera Kelas', format: 1, dibuat: new Date().toISOString(), peran: currentRole, pengguna: (me && (me.nama || me.email)) || '', kelas: c.kelas || '', kelas_id: activeKelasId, semester: viewSem, tahun_ajaran: c.ta || '', jumlah_baris: jumlah, tabel: tabel };
+        const nama = `Cadangan-Lentera_${String(c.kelas || 'kelas').replace(/[^\w-]+/g, '')}_${viewSem}_${new Date().toISOString().slice(0, 10)}.json`;
+        cdSave(new Blob([JSON.stringify(paket)], { type: 'application/json' }), nama);
+        try { localStorage.setItem(CADANGAN_KEY, String(Date.now())); } catch (e) { /* abaikan */ }
+        syncSetUI();
+        alert(`Cadangan diunduh: ${nama}\n\nBerisi ${total} baris dari ${Object.keys(jumlah).length} tabel. Simpan di tempat aman (mis. Google Drive sekolah). Berkas ini memuat data siswa, jangan dibagikan sembarangan.`);
+    } catch (e) { alert('Gagal membuat cadangan: ' + (e.message || e)); }
+}
 function syncSetUI() {
     const hosts = ['sync-card-dashboard', 'sync-card-agenda'].map((i) => document.getElementById(i)).filter(Boolean);
     if (!hosts.length) return;
@@ -4668,9 +4803,10 @@ function syncSetUI() {
         html = `<div class="bg-white/95 p-4 sm:p-5 rounded-3xl border ${st.border} shadow-sm"><div class="flex flex-col sm:flex-row sm:items-center gap-3">
             <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-sm text-slate-800">Sinkronisasi Data</h3><span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${st.chip}">${st.ikon} ${st.teks}</span></div>
             <p class="text-xs text-slate-500 mt-1">Terakhir sinkron: ${ts ? syncFormat(ts) : 'belum tercatat di perangkat ini'}</p>
-            ${lama ? '<p class="text-xs font-bold text-rose-600 mt-1">⚠️ Sudah lebih dari 3 hari tidak sinkron. Segera sinkronkan.</p>' : ''}
+            ${cadanganInfoHtml()}${lama ? '<p class="text-xs font-bold text-rose-600 mt-1">⚠️ Sudah lebih dari 3 hari tidak sinkron. Segera sinkronkan.</p>' : ''}
             ${st.info ? `<p class="text-xs ${st.infoCls} mt-1">${st.info}</p>` : ''}${daftarKonflik}${daftar}</div>
-            <button onclick="syncSekarang()" ${busy ? 'disabled' : ''} class="bg-indigo-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shrink-0"><i class="fa-solid fa-rotate ${busy ? 'fa-spin' : ''}"></i> ${busy ? 'Menyinkronkan…' : 'Sinkron Sekarang'}</button></div></div>`;
+            <div class="flex flex-col gap-2 shrink-0"><button onclick="syncSekarang()" ${busy ? 'disabled' : ''} class="bg-indigo-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-rotate ${busy ? 'fa-spin' : ''}"></i> ${busy ? 'Menyinkronkan…' : 'Sinkron Sekarang'}</button>
+            <button onclick="unduhCadangan()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> Unduh Cadangan</button></div></div></div>`;
     }
     hosts.forEach((e) => { e.innerHTML = html; e.classList.toggle('hidden', !html); });
 }
@@ -5260,7 +5396,7 @@ function pnPresetKelas(aspect, level) {
         }
         R.cp_tp_tingkat = []; R.penilaian = [];
         if (pnTersedia) {
-            R.cp_tp_tingkat = (d.cptp || []).map((c) => ({ id: Number(c.id), ta_id: pnTaOf(K), grup: pnGrupOf(K), semester: viewSem, mapel: c.mapel, cp: c.cp || '', tps: c.tps || [], urut: c.urut || 0 }));
+            R.cp_tp_tingkat = (d.cptp || []).map((c) => cptpToRow(c, K));
             Object.keys(d.pn || {}).forEach((m) => Object.keys(d.pn[m] || {}).forEach((sid) => {
                 if (!ids.has(Number(sid))) return;
                 const r = d.pn[m][sid] || {}, tp = {};
@@ -5308,6 +5444,13 @@ function pnPresetKelas(aspect, level) {
             return q;
         };
         const fail = (error) => {
+            // Banner "jalankan SQL" HANYA bila tabelnya memang belum ada (atau akses tabel ditolak). Error jaringan, sesi login
+            // habis (JWT expired), atau gangguan server sementara dilempar ulang: data di layar tetap utuh, tidak diganti kosong.
+            const kode = String((error && error.code) || ''), pesan = String((error && error.message) || error || '');
+            const tabelTakAda = ['42P01', 'PGRST205', 'PGRST204'].includes(kode) || /does not exist|schema cache|could not find the table/i.test(pesan);
+            if (!tabelTakAda && kode !== '42501') throw error;
+            window.LENTERA_ERR = window.LENTERA_ERR || {}; window.LENTERA_ERR[table] = (kode ? kode + ' - ' : '') + pesan;   // ditampilkan di banner agar penyebab asli terlihat
+            console.warn('[Lentera] tabel ' + table + ' ditandai tidak tersedia:', kode, pesan);
             if (table === 'asesmen_ln') { lnTersedia = false; return []; }
             if (['presensi_mapel', 'agenda_mapel'].includes(table)) { console.warn('[Lentera] gagal memuat ' + table, error); return []; }   // JANGAN matikan fitur penilaian karena tabel ini
             if (['cp_tp_tingkat', 'penilaian'].includes(table)) { pnTersedia = false; return []; }
@@ -5430,7 +5573,7 @@ function pnPresetKelas(aspect, level) {
             libur: (() => { const o = {}; rows.libur_akademik.forEach((r) => { o[String(r.tanggal).slice(0, 10)] = r.ket || ''; }); return o; })(),
             rapor: (() => { const o = {}; rows.rapor.forEach((r) => { o[r.siswa_id] = r.data || {}; }); return o; })(),
             raporKelas: (rows.rapor_kelas[0] && rows.rapor_kelas[0].data) || {},
-            cptp: rows.cp_tp_tingkat.map((r) => ({ id: Number(r.id), mapel: r.mapel, cp: r.cp || '', tps: r.tps || [], urut: r.urut || 0 })),
+            cptp: rows.cp_tp_tingkat.map(cptpFromRow),
             pn: (() => { const o = {}; rows.penilaian.forEach((r) => { ((o[r.mapel] = o[r.mapel] || {})[r.siswa_id]) = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; }); return o; })()
         };
         agamaTersedia = !rows.siswa.length || ('agama' in rows.siswa[0]);
@@ -5460,7 +5603,7 @@ function pnPresetKelas(aspect, level) {
     }
 
     async function loadKelasList() {
-        let q = sb.from('kelas').select('id,nama,ta_id').order('nama');
+        let q = sb.from('kelas').select('*').order('nama');
         if (viewTaId) q = q.eq('ta_id', viewTaId);
         if (me.role === 'guru_kelas') {
             q = q.eq('id', me.kelas_id || '00000000-0000-0000-0000-000000000000');
@@ -5471,7 +5614,7 @@ function pnPresetKelas(aspect, level) {
         }
         const { data, error } = await q;
         if (error) throw error;
-        kelasList = data || [];
+        kelasList = (data || []).filter((k) => !k.diarsipkan);   // kelas yang diarsipkan tidak tampil untuk guru
     }
 
     function populateKelasSelect() {
@@ -5537,7 +5680,11 @@ function pnPresetKelas(aspect, level) {
             const uid = sess && sess.session && sess.session.user && sess.session.user.id;
             if (!uid) { showLoginScreen(); return; }
             const [{ data: prof, error }] = await Promise.all([sb.from('profiles').select('*').eq('id', uid).maybeSingle(), loadSekolahConfig()]);
-            if (error || !prof) { notice('Profil tidak ditemukan. Hubungi Admin sekolah.', 'err'); await sb.auth.signOut(); showLoginScreen(); return; }
+            if (error) {   // gangguan jaringan / sesi: jangan keluarkan pengguna dan jangan menyebut akun tidak terdata
+                console.error(error); showLoginScreen();
+                notice('Gagal memuat profil (koneksi atau sesi bermasalah). Periksa internet lalu muat ulang halaman; akun Anda tidak dihapus.', 'warn'); return;
+            }
+            if (!prof) { notice('Profil tidak ditemukan. Hubungi Admin sekolah.', 'err'); await sb.auth.signOut(); showLoginScreen(); return; }
             me = prof;
             if (me.role === 'pending') {
                 await sb.auth.signOut(); me = null; showLoginScreen();
@@ -5648,7 +5795,7 @@ function pnPresetKelas(aspect, level) {
             const m = b.getAttribute('onclick').match(/renderCetak\('([^']+)'\)/);
             if (m && m[1] === 'presensi') { const sp = b.querySelector('span'); if (sp && !sp.dataset.asli) sp.dataset.asli = sp.textContent; if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Presensi per Pertemuan' : sp.dataset.asli; }
             if (m && m[1] === 'nilai') { const sp = b.querySelector('span'); if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Rekap Nilai Akhir & Deskripsi' : 'Rekap Rapor Semester'; }
-            if (m) b.classList.toggle('hidden', currentRole === 'guru_mapel' && !['presensi', 'presensi-semester', 'perilaku', 'nilai', 'agenda', 'nilai-harian'].includes(m[1]));
+            if (m) b.classList.toggle('hidden', currentRole === 'guru_mapel' && !['presensi', 'presensi-semester', 'perilaku', 'nilai', 'rekap-nilai', 'agenda', 'nilai-harian'].includes(m[1]));
         });
         const navHa = document.getElementById('nav-hafagama');   // hanya untuk guru mapel Pendidikan Agama
         if (navHa) navHa.classList.toggle('hidden', !(currentRole === 'guru_mapel' && me && String(me.mapel || '').indexOf('pabp_') === 0));
@@ -5904,7 +6051,7 @@ function pnPresetKelas(aspect, level) {
             case 'rapor': rs.forEach((r) => { o[r.siswa_id] = r.data || {}; }); db.rapor = o; break;
             case 'hafalan_agama': db.hafAgama = rs.filter((r) => me && r.mapel === me.mapel).map(mapHafAgama); break;
             case 'rapor_kelas': db.raporKelas = (rs[0] && rs[0].data) || {}; break;
-            case 'cp_tp_tingkat': db.cptp = rs.map((r) => ({ id: Number(r.id), mapel: r.mapel, cp: r.cp || '', tps: r.tps || [], urut: r.urut || 0 })); break;
+            case 'cp_tp_tingkat': db.cptp = rs.map(cptpFromRow); break;
             case 'penilaian': rs.forEach((r) => { ((o[r.mapel] = o[r.mapel] || {})[r.siswa_id]) = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; }); db.pn = o; break;
         }
     }
@@ -5994,13 +6141,14 @@ function pnPresetKelas(aspect, level) {
     async function bukaKelas(id) { await changeKelasAktif(id); switchTab('dashboard'); }
 
     /* ---------- kelola pengguna & kelas (Admin) ---------- */
-    let adminProfiles = [], adminKelas = [], adminAkses = [], aksesTarget = null;
+    let adminProfiles = [], adminKelas = [], adminKelasArsip = [], adminArsipAktif = true, adminAkses = [], aksesTarget = null;
 
     async function loadKelola() {
         if (!me || me.role !== 'admin') return;
         const [p, k, a] = await Promise.all([
             sb.from('profiles').select('*').order('created_at'), sb.from('kelas').select('*').eq('ta_id', taAktifId).order('nama'), sb.from('guru_akses').select('*')]);
-        adminProfiles = p.data || []; adminKelas = k.data || []; adminAkses = a.data || [];
+        adminProfiles = p.data || []; const semuaKelas = k.data || []; adminArsipAktif = !semuaKelas.length || ('diarsipkan' in semuaKelas[0]);
+        adminKelasArsip = semuaKelas.filter((x) => x.diarsipkan); adminKelas = semuaKelas.filter((x) => !x.diarsipkan); adminAkses = a.data || [];
         const roleOpts = (cur) => ['pending', 'guru_kelas', 'guru_mapel', 'kepsek', 'admin']
             .map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${r === 'pending' ? 'Menunggu persetujuan' : ROLE_LABEL[r]}</option>`).join('');
         const kelasOpts = (cur) => '<option value="">— pilih kelas —</option>' + adminKelas.map((x) => `<option value="${x.id}" ${x.id === cur ? 'selected' : ''}>${esc(x.nama)}</option>`).join('');
@@ -6014,9 +6162,13 @@ function pnPresetKelas(aspect, level) {
                 <td class="p-3">${u.role === 'guru_mapel' ? `<button onclick="openModalAkses('${u.id}')" class="text-indigo-600 font-bold text-xs hover:underline">Atur akses (${nAkses} kelas)</button>` : '<span class="text-slate-300">—</span>'}</td></tr>`;
         }).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada pengguna.</td></tr>';
         renderKartuTA();
-        $('kelola-kelas-list').innerHTML = adminKelas.map((x) => `<span class="inline-flex items-center gap-2 bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-full">${esc(x.nama)}
-            <button onclick="adminHapusKelas('${x.id}', '${esc(x.nama).replace(/'/g, '')}')" title="Hapus kelas" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button></span>`).join('')
-            || '<span class="text-xs text-slate-400">Belum ada kelas.</span>';
+        const nm = (x) => esc(x.nama).replace(/'/g, '');
+        const aktif = adminKelas.map((x) => `<span class="inline-flex items-center gap-2 bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-full">${esc(x.nama)}
+            ${adminArsipAktif ? `<button onclick="adminArsipKelas('${x.id}', '${nm(x)}')" title="Arsipkan kelas (data tetap tersimpan, bisa dipulihkan)" class="text-amber-600 hover:text-amber-800"><i class="fa-solid fa-box-archive"></i></button>`
+                              : `<button onclick="adminHapusKelas('${x.id}', '${nm(x)}')" title="Hapus kelas" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-xmark"></i></button>`}</span>`).join('') || '<span class="text-xs text-slate-400">Belum ada kelas aktif.</span>';
+        const catatanArsip = adminArsipAktif ? '' : '<p class="w-full text-[11px] text-amber-700 font-semibold">Fitur arsip kelas belum aktif: jalankan update_v11_arsip_kelas.sql di Supabase SQL Editor lalu muat ulang. Sementara ini tombol ✕ menghapus kelas secara permanen.</p>';
+        const arsipKelas = adminKelasArsip.length ? `<div class="w-full mt-2 p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2"><p class="text-xs font-bold text-amber-800">Kelas diarsipkan (${adminKelasArsip.length}) — seluruh data tetap tersimpan</p><div class="flex flex-wrap gap-2">${adminKelasArsip.map((x) => `<span class="inline-flex items-center gap-2 bg-white border border-amber-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-full">${esc(x.nama)}<button onclick="adminPulihKelas('${x.id}')" class="text-emerald-600 hover:text-emerald-800 font-bold">Pulihkan</button><button onclick="adminHapusKelas('${x.id}', '${nm(x)}')" title="Hapus permanen beserta seluruh datanya" class="text-rose-500 hover:text-rose-700 font-bold">Hapus permanen</button></span>`).join('')}</div></div>` : '';
+        $('kelola-kelas-list').innerHTML = aktif + catatanArsip + arsipKelas;
     }
     async function adminSetRole(id, role) {
         if (id === me.id && role !== 'admin' && !confirm('Anda akan mencabut peran Admin dari akun Anda sendiri. Lanjutkan?')) { return loadKelola(); }
@@ -6037,13 +6189,27 @@ function pnPresetKelas(aspect, level) {
         await loadKelasList(); if (!activeKelasId && kelasList[0]) { await loadKelasData(kelasList[0].id); renderAll(); applyConfigToUI(); }
         populateKelasSelect(); loadKelola();
     }
+    async function adminArsipKelas(id, nama) {
+        if (!confirm(`Arsipkan ${nama}?\n\nKelas disembunyikan dari semua guru, tetapi seluruh data (siswa, nilai, presensi, jurnal) TETAP tersimpan dan bisa dipulihkan kapan saja.`)) return;
+        if (activeKelasId === id && countPending() > 0 && !confirm('Masih ada perubahan di kelas ini yang belum terkirim ke server. Lanjutkan mengarsipkan?')) return;
+        const { error } = await sb.from('kelas').update({ diarsipkan: true }).eq('id', id);
+        if (error) return alert(/diarsipkan|schema cache|column/i.test(String(error.message || '')) ? 'Fitur arsip belum aktif di database. Jalankan update_v11_arsip_kelas.sql di Supabase SQL Editor, lalu muat ulang halaman.' : 'Gagal mengarsipkan: ' + error.message);
+        await loadKelasList();
+        if (activeKelasId === id) { activeKelasId = null; if (kelasList[0]) await loadKelasData(kelasList[0].id); else { db = emptyDb(); snapshot = {}; } renderAll(); applyConfigToUI(); }
+        populateKelasSelect(); loadKelola();
+    }
+    async function adminPulihKelas(id) {
+        const { error } = await sb.from('kelas').update({ diarsipkan: false }).eq('id', id);
+        if (error) return alert('Gagal memulihkan: ' + error.message);
+        await loadKelasList(); populateKelasSelect(); loadKelola();
+    }
     async function adminHapusKelas(id, nama) {
         if (!confirm(`Hapus ${nama}? SEMUA data siswa, presensi, nilai, dan jurnal di kelas ini akan ikut terhapus permanen.`)) return;
         if (prompt('Ketik HAPUS untuk memastikan:') !== 'HAPUS') return;
         const { error } = await sb.from('kelas').delete().eq('id', id);
         if (error) return alert('Gagal: ' + error.message);
         await loadKelasList();
-        if (activeKelasId === id) { activeKelasId = null; if (kelasList[0]) await loadKelasData(kelasList[0].id); else db = emptyDb(); renderAll(); applyConfigToUI(); }
+        if (activeKelasId === id) { activeKelasId = null; if (kelasList[0]) await loadKelasData(kelasList[0].id); else { db = emptyDb(); snapshot = {}; } renderAll(); applyConfigToUI(); }
         populateKelasSelect(); loadKelola();
     }
     function openModalAkses(profileId) {
