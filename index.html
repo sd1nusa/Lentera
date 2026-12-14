@@ -339,6 +339,10 @@
                                 <i class="fa-solid fa-table-list w-5"></i>
                                 <span>Leger Nilai</span>
                             </button>
+                            <button onclick="switchTab('raporisi')" id="nav-raporisi" data-roles="admin,kepsek,guru_kelas" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                                <i class="fa-solid fa-pen-to-square w-5"></i>
+                                <span>Isian Rapor</span>
+                            </button>
                         </nav>
                     </div>
                     <div class="nav-group">
@@ -608,7 +612,7 @@
                     <div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm space-y-3">
                         <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center space-x-2">
                             <i class="fa-solid fa-chart-line text-indigo-600"></i>
-                            <span>Catatan Perkembangan Literasi, Numerasi & Pengetahuan</span>
+                            <span>Catatan Perkembangan Literasi, Numerasi, Pengetahuan & Karakter</span>
                         </h3>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
@@ -618,6 +622,7 @@
                                         <th class="p-3">Capaian Literasi</th>
                                         <th class="p-3">Capaian Numerasi</th>
                                         <th class="p-3">Capaian Pengetahuan</th>
+                                        <th class="p-3">Capaian Karakter</th>
                                         <th class="p-3">Rekomendasi Guru</th>
                                     </tr>
                                 </thead>
@@ -818,6 +823,7 @@
                                         <th class="p-3 sm:p-4">Literasi</th>
                                         <th class="p-3 sm:p-4">Numerasi</th>
                                         <th class="p-3 sm:p-4">Pengetahuan</th>
+                                        <th class="p-3 sm:p-4">Karakter</th>
                                         <th class="p-3 sm:p-4">Rekomendasi Guru</th>
                                         <th class="p-3 sm:p-4 text-center">Aksi</th>
                                     </tr>
@@ -868,6 +874,7 @@
                 <section id="tab-nilai" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Penilaian Mata Pelajaran</h2><p class="text-xs text-slate-500">Pilih mapel, CP, lalu TP yang ingin diisi nilainya. Data tersimpan otomatis ke Supabase.</p></div><div id="pn-box" class="space-y-4"></div></section>
                 <section id="tab-cptp" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Input CP &amp; TP</h2><p class="text-xs text-slate-500">Susun Capaian Pembelajaran (CP) dan Tujuan Pembelajaran (TP) per mata pelajaran. Berlaku untuk semester yang sedang dibuka.</p></div><div id="cptp-box" class="space-y-4"></div></section>
                 <section id="tab-rapor" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Rapor Semester</h2><p class="text-xs text-slate-500">Lengkapi kokurikuler, ekstrakurikuler, catatan wali kelas, dan tanggapan orang tua. Nilai dan capaian kompetensi terisi otomatis dari menu Penilaian.</p></div><div id="rapor-box" class="space-y-4"></div></section>
+                <section id="tab-raporisi" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Isian Rapor</h2><p class="text-xs text-slate-500">Isi deskripsi kokurikuler, ekstrakurikuler, dan catatan wali kelas untuk semua siswa dalam satu tabel. Isiannya langsung tersambung ke rapor tiap siswa (menu Rapor Semester dan Cetak Dokumen). Data tersimpan otomatis ke Supabase.</p></div><div id="ri-box" class="space-y-4"></div></section>
                 <section id="tab-hafagama" class="tab-content hidden space-y-4 sm:space-y-6"><div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm"><h2 class="text-lg sm:text-xl font-bold text-slate-800">Catatan Hafalan Agama</h2><p class="text-xs text-slate-500">Catat hafalan surah/ayat, bacaan, dan doa tiap siswa dengan rubrik skor 1–4. Daftar hafalan menyesuaikan agama dan tingkat kelas, dan bisa ditambah lewat pilihan &quot;Lainnya&quot;.</p></div><div id="hafagama-box" class="space-y-4"></div></section>
                 <section id="tab-perangkat" class="tab-content hidden space-y-4 sm:space-y-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm">
@@ -1471,7 +1478,31 @@
                     <textarea id="perkembangan-pengetahuan" required rows="2" placeholder="Klik opsi cepat di atas atau ketik manual..." class="w-full bg-white border border-slate-200 rounded-xl p-2.5"></textarea>
                 </div>
 
-                <!-- 4. Rekomendasi / Tindak Lanjut Guru -->
+                <!-- 4. Catatan Karakter -->
+                <div id="perkembangan-karakter-box" class="border border-rose-100 bg-rose-50/40 p-4 rounded-2xl space-y-3">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <label class="font-bold text-rose-900 text-xs flex items-center">
+                            <i class="fa-solid fa-heart text-rose-500 mr-1.5 text-sm"></i>
+                            <span>4. Capaian Karakter:</span>
+                        </label>
+                        <!-- Selector Level Karakter -->
+                        <div class="flex rounded-xl bg-white p-1 border border-rose-200 gap-1 w-full sm:w-auto">
+                            <button type="button" onclick="selectPerkembanganLevel('karakter', 'Mahir')" id="btn-level-karakter-Mahir" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition border border-transparent">Mahir</button>
+                            <button type="button" onclick="selectPerkembanganLevel('karakter', 'Berkembang')" id="btn-level-karakter-Berkembang" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition border border-transparent">Berkembang</button>
+                            <button type="button" onclick="selectPerkembanganLevel('karakter', 'PerluBimbingan')" id="btn-level-karakter-PerluBimbingan" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition border border-transparent">Perlu Bimbingan</button>
+                        </div>
+                    </div>
+                    <p id="karakter-notice" class="hidden text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2"></p>
+                    <input type="hidden" id="perkembangan-level-karakter" value="Berkembang">
+                    <div>
+                        <span class="text-[10px] text-slate-500 font-medium block mb-1">Pilihan Cepat Deskrpsi (Berdasarkan Level):</span>
+                        <div id="preset-karakter-container" class="flex flex-wrap gap-1.5 p-2 bg-white rounded-xl border border-rose-100 max-h-28 overflow-y-auto">
+                        </div>
+                    </div>
+                    <textarea id="perkembangan-karakter" rows="2" placeholder="Klik opsi cepat di atas atau ketik manual (sikap, kebiasaan, dan perilaku yang teramati)..." class="w-full bg-white border border-slate-200 rounded-xl p-2.5"></textarea>
+                </div>
+
+                <!-- 5. Rekomendasi / Tindak Lanjut Guru -->
                 <div>
                     <label class="block font-semibold text-slate-600 mb-1">Rekomendasi / Tindak Lanjut Guru (Bisa Pilih >1):</label>
                     <div class="flex flex-wrap gap-1.5 mb-2">
@@ -1479,6 +1510,8 @@
                         <button type="button" onclick="toggleChip('perkembangan-tindaklanjut', '• Berikan pendampingan belajar khusus untuk penguatan penalaran numerasi.')" class="chip-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-slate-100 text-slate-700 border-slate-200 hover:bg-indigo-50">+ Pendampingan Numerasi</button>
                         <button type="button" onclick="toggleChip('perkembangan-tindaklanjut', '• Apresiasi prestasi dan dorong partisipasi aktif dalam kompetisi akademik.')" class="chip-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-slate-100 text-slate-700 border-slate-200 hover:bg-indigo-50">+ Apresiasi & Kompetisi</button>
                         <button type="button" onclick="toggleChip('perkembangan-tindaklanjut', '• Komunikasi berkala dengan orang tua untuk pemantauan belajar di rumah.')" class="chip-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-slate-100 text-slate-700 border-slate-200 hover:bg-indigo-50">+ Komunikasi Ortu</button>
+                        <button type="button" onclick="toggleChip('perkembangan-tindaklanjut', '• Perkuat pembiasaan karakter (jujur, disiplin, santun, bertanggung jawab) melalui keteladanan dan penguatan positif di sekolah dan di rumah.')" class="chip-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-slate-100 text-slate-700 border-slate-200 hover:bg-indigo-50">+ Pembiasaan Karakter</button>
+                        <button type="button" onclick="toggleChip('perkembangan-tindaklanjut', '• Berikan tugas dan peran bertanggung jawab di kelas (piket, ketua kelompok) untuk menumbuhkan kemandirian dan kepercayaan diri.')" class="chip-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium bg-slate-100 text-slate-700 border-slate-200 hover:bg-indigo-50">+ Peran Tanggung Jawab</button>
                     </div>
                     <textarea id="perkembangan-tindaklanjut" required rows="2" placeholder="Pilih tombol di atas atau ketik manual..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5"></textarea>
                 </div>
@@ -1788,6 +1821,35 @@
         };
 
         var perkembanganPresets = {
+            karakter: {
+                Mahir: [
+                    "Konsisten menunjukkan sikap jujur, disiplin, dan bertanggung jawab tanpa perlu diingatkan.",
+                    "Santun dalam bertutur dan bersikap kepada guru, teman, dan warga sekolah, serta menjadi teladan bagi teman sekelas.",
+                    "Memiliki empati yang tinggi, peka terhadap kesulitan teman, dan senang membantu tanpa diminta.",
+                    "Aktif bergotong royong dalam kerja kelompok dan piket kelas, serta menghargai pendapat dan perbedaan teman.",
+                    "Mandiri menyiapkan perlengkapan belajar dan menyelesaikan tugas tepat waktu dengan penuh tanggung jawab.",
+                    "Tertib menjalankan ibadah dan kegiatan keagamaan sesuai keyakinannya serta bersikap toleran kepada teman yang berbeda.",
+                    "Peduli terhadap kebersihan lingkungan kelas dan sekolah, berani mengakui kesalahan, dan mau memperbaikinya."
+                ],
+                Berkembang: [
+                    "Menunjukkan sikap jujur dan santun dengan baik; perlu penguatan agar lebih konsisten di setiap situasi.",
+                    "Cukup disiplin dalam kehadiran dan pengumpulan tugas, sesekali masih perlu diingatkan.",
+                    "Mulai menunjukkan rasa tanggung jawab terhadap tugas dan piket; perlu pendampingan agar tuntas tepat waktu.",
+                    "Dapat bekerja sama dalam kelompok; perlu dilatih lebih sabar mendengarkan dan menghargai pendapat teman.",
+                    "Mulai peka terhadap perasaan teman; perlu dibiasakan menolong dan meminta maaf atas inisiatif sendiri.",
+                    "Perlu pembiasaan menjaga kebersihan dan merapikan perlengkapan belajar secara mandiri.",
+                    "Berani mencoba dan tampil di depan kelas, namun kepercayaan dirinya masih perlu terus dibangun."
+                ],
+                PerluBimbingan: [
+                    "Masih sering lupa atau terlambat memenuhi kewajiban (tugas, piket, kehadiran); memerlukan pengingat dan pendampingan rutin.",
+                    "Perlu bimbingan dalam mengelola emosi dan menyelesaikan perselisihan dengan teman secara baik.",
+                    "Perlu pembiasaan bertutur kata santun serta menghormati guru dan teman.",
+                    "Perlu pendampingan untuk bersikap jujur dan berani mengakui kesalahan.",
+                    "Masih bergantung pada bantuan orang lain dalam menyiapkan perlengkapan belajar dan menyelesaikan tugas.",
+                    "Perlu dilatih bekerja sama dan berbagi dalam kegiatan kelompok.",
+                    "Memerlukan keteladanan dan penguatan positif yang konsisten dari sekolah dan keluarga untuk membentuk kebiasaan baik."
+                ]
+            },
             literasi: {
                 Mahir: [
                     "Sangat lancar membaca teks narasi & mampu menemukan ide pokok serta pesan tersirat.",
@@ -2064,6 +2126,7 @@
             if (tabId === 'cetak') renderCetak('presensi');
             if (tabId === 'nilai') pnRender();
             if (tabId === 'rapor') rpRender();
+            if (tabId === 'raporisi') riRender();
             if (tabId === 'hafagama') haRender();
             if (tabId === 'cptp') pnRenderCp();
         }
@@ -2331,7 +2394,7 @@
             if (tbodyPerkembangan) {
                 tbodyPerkembangan.innerHTML = '';
                 if (listPerkembangan.length === 0) {
-                    tbodyPerkembangan.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400 border border-slate-100">Belum ada catatan perkembangan peserta didik.</td></tr>`;
+                    tbodyPerkembangan.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400 border border-slate-100">Belum ada catatan perkembangan peserta didik.</td></tr>`;
                 } else {
                     listPerkembangan.forEach(p => {
                         const tr = document.createElement('tr');
@@ -2341,6 +2404,7 @@
                             <td class="p-3 text-slate-700">${getLevelBadgeHtml(p.levelLiterasi)} <span class="block mt-1">${p.literasi || '-'}</span></td>
                             <td class="p-3 text-slate-700">${getLevelBadgeHtml(p.levelNumerasi)} <span class="block mt-1">${p.numerasi || '-'}</span></td>
                             <td class="p-3 text-slate-700">${getLevelBadgeHtml(p.levelPengetahuan)} <span class="block mt-1">${p.pengetahuan || '-'}</span></td>
+                            <td class="p-3 text-slate-700">${karakterHtml(p, 'block mt-1')}</td>
                             <td class="p-3 text-slate-700">${p.tindakLanjut || '-'}</td>
                         `;
                         tbodyPerkembangan.appendChild(tr);
@@ -2738,6 +2802,11 @@
             else if (!current.includes(text)) el.value = current + ' ' + text;
         }
 
+        function karakterHtml(p, cls) {   // catatan lama (sebelum ada kategori Karakter) tampil "-" tanpa lencana level
+            if (!p || (!p.levelKarakter && !p.karakter)) return '-';
+            const t = String(p.karakter == null ? '' : p.karakter).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return `${getLevelBadgeHtml(p.levelKarakter)} <p class="${cls || 'mt-1'}">${t || '-'}</p>`;
+        }
         function getLevelBadgeHtml(level) {
             let badgeStyle = 'bg-amber-100 text-amber-800 border-amber-300';
             let displayTxt = level || 'Berkembang';
@@ -2774,6 +2843,7 @@
                         ${getLevelBadgeHtml(p.levelPengetahuan)}
                         <p class="mt-1 text-xs">${p.pengetahuan || '-'}</p>
                     </td>
+                    <td class="p-3 sm:p-4 text-slate-700 min-w-[180px]">${karakterHtml(p, 'mt-1 text-xs')}</td>
                     <td class="p-3 sm:p-4 text-slate-700 min-w-[180px]">${p.tindakLanjut || '-'}</td>
                     <td class="p-3 sm:p-4 text-center whitespace-nowrap space-x-1">
                         <button onclick="openModalPerkembangan(${p.id})" class="text-indigo-600 hover:text-indigo-900 p-1"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -2809,6 +2879,7 @@
                             selectPerkembanganLevel('literasi', p.levelLiterasi || 'Mahir');
                             selectPerkembanganLevel('numerasi', p.levelNumerasi || 'Mahir');
                             selectPerkembanganLevel('pengetahuan', p.levelPengetahuan || 'Berkembang');
+                            selectPerkembanganLevel('karakter', p.levelKarakter || 'Berkembang');
                         }
 
                         const elemLit = document.getElementById('perkembangan-literasi');
@@ -2817,6 +2888,8 @@
                         if (elemNum) elemNum.value = p.numerasi || '';
                         const elemPeng = document.getElementById('perkembangan-pengetahuan');
                         if (elemPeng) elemPeng.value = p.pengetahuan || '';
+                        const elemKar = document.getElementById('perkembangan-karakter');
+                        if (elemKar) elemKar.value = p.karakter || '';
                         const elemTindak = document.getElementById('perkembangan-tindaklanjut');
                         if (elemTindak) elemTindak.value = p.tindakLanjut || '';
                         const elemTitle = document.getElementById('modal-perkembangan-title');
@@ -2834,6 +2907,7 @@
                         selectPerkembanganLevel('literasi', 'Mahir');
                         selectPerkembanganLevel('numerasi', 'Mahir');
                         selectPerkembanganLevel('pengetahuan', 'Berkembang');
+                        selectPerkembanganLevel('karakter', 'Berkembang');
                     }
 
                     const elemLit = document.getElementById('perkembangan-literasi');
@@ -2842,11 +2916,14 @@
                     if (elemNum) elemNum.value = '';
                     const elemPeng = document.getElementById('perkembangan-pengetahuan');
                     if (elemPeng) elemPeng.value = '';
+                    const elemKar = document.getElementById('perkembangan-karakter');
+                    if (elemKar) elemKar.value = '';
                     const elemTindak = document.getElementById('perkembangan-tindaklanjut');
                     if (elemTindak) elemTindak.value = '';
                     const elemTitle = document.getElementById('modal-perkembangan-title');
                     if (elemTitle) elemTitle.innerText = 'Tambah Catatan Perkembangan';
                 }
+                perkKarakterUI();
                 const modal = document.getElementById('modal-perkembangan');
                 if (modal) modal.classList.remove('hidden');
             } catch (err) {
@@ -2855,6 +2932,15 @@
             }
         }
 
+        // Kategori Karakter butuh kolom baru di database (update_v12_karakter.sql). Bila belum ada, bagian ini dimatikan dengan pesan jelas
+        // (isian tidak wajib dan tidak dikirim) supaya penyimpanan tiga kategori lain tidak terganggu.
+        function perkKarakterUI() {
+            const ok = (typeof perkKarakterAda !== 'undefined') && perkKarakterAda === true;
+            const ta = document.getElementById('perkembangan-karakter'), box = document.getElementById('perkembangan-karakter-box'), n = document.getElementById('karakter-notice');
+            if (ta) { ta.required = ok; ta.disabled = !ok; }
+            if (box) box.querySelectorAll('button').forEach((b) => { b.disabled = !ok; b.classList.toggle('opacity-50', !ok); });
+            if (n) { n.classList.toggle('hidden', ok); n.textContent = ok ? '' : 'Kategori Karakter belum aktif di database. Minta admin menjalankan update_v12_karakter.sql di Supabase SQL Editor, lalu muat ulang halaman. Isian kategori ini belum disimpan.'; }
+        }
         function closeModalPerkembangan() { document.getElementById('modal-perkembangan').classList.add('hidden'); }
 
         function savePerkembangan(e) {
@@ -2871,6 +2957,8 @@
                 numerasi: document.getElementById('perkembangan-numerasi').value,
                 levelPengetahuan: document.getElementById('perkembangan-level-pengetahuan').value,
                 pengetahuan: document.getElementById('perkembangan-pengetahuan').value,
+                levelKarakter: document.getElementById('perkembangan-level-karakter').value,
+                karakter: document.getElementById('perkembangan-karakter').value,
                 tindakLanjut: document.getElementById('perkembangan-tindaklanjut').value
             };
 
@@ -3550,19 +3638,20 @@ function renderPerilaku() {
                             <td class="p-2 border border-slate-300">${getLevelBadgeHtml(p.levelLiterasi)} <p class="mt-1">${p.literasi||'-'}</p></td>
                             <td class="p-2 border border-slate-300">${getLevelBadgeHtml(p.levelNumerasi)} <p class="mt-1">${p.numerasi||'-'}</p></td>
                             <td class="p-2 border border-slate-300">${getLevelBadgeHtml(p.levelPengetahuan)} <p class="mt-1">${p.pengetahuan||'-'}</p></td>
+                            <td class="p-2 border border-slate-300">${karakterHtml(p, 'mt-1')}</td>
                             <td class="p-2 border border-slate-300">${p.tindakLanjut||'-'}</td>
                         </tr>
                     `;
                 }).join('');
 
                 if (listP.length === 0) {
-                    rows = `<tr><td colspan="7" class="p-4 text-center text-slate-400 border border-slate-300">Belum ada data catatan perkembangan peserta didik untuk kriteria ini.</td></tr>`;
+                    rows = `<tr><td colspan="8" class="p-4 text-center text-slate-400 border border-slate-300">Belum ada data catatan perkembangan peserta didik untuk kriteria ini.</td></tr>`;
                 }
 
                 bodyContent = `
                     <div class="text-center mb-4">
                         <h3 class="font-bold text-sm uppercase text-slate-800">${judulSub}</h3>
-                        <p class="text-xs text-slate-600">Level & Deskripsi Literasi, Numerasi, Pengetahuan | Kelas: ${db.config.kelas} | TA ${db.config.ta}</p>
+                        <p class="text-xs text-slate-600">Level & Deskripsi Literasi, Numerasi, Pengetahuan, Karakter | Kelas: ${db.config.kelas} | TA ${db.config.ta}</p>
                     </div>
                     <table class="w-full text-xs text-left border-collapse border border-slate-300">
                         <thead>
@@ -3573,6 +3662,7 @@ function renderPerilaku() {
                                 <th class="p-2 border border-slate-300 text-left">Capaian Literasi</th>
                                 <th class="p-2 border border-slate-300 text-left">Capaian Numerasi</th>
                                 <th class="p-2 border border-slate-300 text-left">Capaian Pengetahuan</th>
+                                <th class="p-2 border border-slate-300 text-left">Capaian Karakter</th>
                                 <th class="p-2 border border-slate-300 text-left">Rekomendasi / Tindak Lanjut</th>
                             </tr>
                         </thead>
@@ -3797,7 +3887,7 @@ function renderPerilaku() {
             if (docType === 'lnum') bodyContent = lnCetakBody();
             printArea.dataset.doc = docType;
             printArea.dataset.rapor = bodyContent.indexOf('<!--RAW-->') === 0 ? '1' : '';
-            document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger' || docType === 'presensi-pertemuan' || docType === 'rekap-nilai');
+            document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger' || docType === 'presensi-pertemuan' || docType === 'rekap-nilai' || docType === 'perkembangan');
             printArea.innerHTML = bodyContent.indexOf('<!--RAW-->') === 0 ? bodyContent : kopHeader + bodyContent + ttBlock;
         }
     </script>
@@ -3842,6 +3932,7 @@ const PN_MAXT = 10;                 // jumlah maksimal kolom nilai tugas per TP
 const PN_UAS_W = 1;                 // bobot UAS terhadap rerata nilai CP (1 : 1)
 const PN_PRED = [[90,'Sangat baik','Menunjukkan penguasaan yang sangat baik dalam'],[80,'Baik','Menunjukkan penguasaan yang baik dalam'],[68,'Perlu bimbingan','Perlu bimbingan dalam'],[0,'Perlu bantuan','Perlu bantuan dalam']];
 let pnTersedia = true, pnSeq = 0;
+let kmTersedia = true;   // tabel kktp_mapel (update_v13_kktp_mapel.sql) tersedia di database
 const pnS = { mapel: 'mtk', cp: null, tp: 'all' };
 let pnLastId = 0;
 const pnId = () => (pnLastId = Math.max(Date.now() * 10, pnLastId + 1));
@@ -3859,17 +3950,22 @@ function cptpToRow(c, K) {
 const pnNum = (v) => (v === '' || v == null || isNaN(Number(v))) ? null : Math.max(0, Math.min(100, Number(v)));
 const pnAvg = (a) => { a = a.filter((x) => x !== null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
 const pnF = (v) => v === null ? '–' : Math.round(v);
-// KKTP per kelas (diatur wali kelas di menu Rapor); bila belum diatur, memakai PN_PRED bawaan.
-function pnKktp() {
-    const k = typeof db !== 'undefined' && db && db.raporKelas && db.raporKelas.kktp;
-    if (Array.isArray(k)) {
-        const l = k.map((x) => [Number(x && x.min), String((x && x.p) || '').trim(), String((x && x.k) || '').trim()])
-            .filter((x) => Number.isFinite(x[0]) && x[1]).sort((a, b) => b[0] - a[0]);
-        if (l.length) return l;
-    }
-    return PN_PRED;
+// KKTP: wali kelas mengatur KKTP kelas (db.raporKelas.kktp). Agama, Bahasa Inggris, dan PJOK boleh punya KKTP sendiri
+// (db.kktpMapel[kunci], tabel kktp_mapel). Urutan pemakaian: KKTP khusus mapel -> KKTP wali kelas -> PN_PRED bawaan.
+const KKTP_KUNCI = [['wali', 'Wali Kelas'], ['agama', 'Guru Agama'], ['bing', 'Bahasa Inggris'], ['pjok', 'PJOK']];
+const kktpKunciOf = (m) => { m = String(m || ''); return m.indexOf('pabp_') === 0 ? 'agama' : (m === 'bing' ? 'bing' : (m === 'pjok' ? 'pjok' : 'wali')); };
+function kktpParse(k) {
+    if (!Array.isArray(k)) return null;
+    const l = k.map((x) => [Number(x && x.min), String((x && x.p) || '').trim(), String((x && x.k) || '').trim()])
+        .filter((x) => Number.isFinite(x[0]) && x[1]).sort((a, b) => b[0] - a[0]);
+    return l.length ? l : null;
 }
-const pnPred = (n) => { const l = pnKktp(); return l.find((p) => Math.round(n) >= p[0]) || l[l.length - 1]; };
+function pnKktp(m) {
+    const kk = m ? kktpKunciOf(m) : 'wali', d = (typeof db !== 'undefined' && db) ? db : null;
+    if (d && kk !== 'wali') { const own = kktpParse(d.kktpMapel && d.kktpMapel[kk]); if (own) return own; }
+    return (d && kktpParse(d.raporKelas && d.raporKelas.kktp)) || PN_PRED;
+}
+const pnPred = (n, m) => { const l = pnKktp(m); return l.find((p) => Math.round(n) >= p[0]) || l[l.length - 1]; };
 const pnMapelNama = (m) => (PN_MAPEL.find((x) => x[0] === m) || [0, m])[1];
 function pnRec(m, sid, mk) {
     let r = db.pn && db.pn[m] && db.pn[m][sid];
@@ -3926,9 +4022,18 @@ function pnPilih(k, v) {
     else if (k === 'cp') { pnS.cp = Number(v); pnS.tp = 'all'; } else if (k === 'nT') pnS.nT = Number(v); else pnS.tp = v;
     if (activeTab === 'cptp') pnRenderCp(); else pnRender();
 }
+const pnKepsek = () => !!me && (me.role === 'kepsek' || me.realRole === 'kepsek');
 function pnRender() {
     const box = document.getElementById('pn-box'); if (!box) return;
     const L = pnLock(); if (L !== null) { if (!L) { box.innerHTML = PN_KOSONG; return; } if (!pnAllowed(L)) { box.innerHTML = PN_TIDAK; return; } pnS.mapel = L; } else if (!pnAllowed(pnS.mapel)) { const f0 = pnMapelList()[0]; if (f0) pnS.mapel = f0[0]; }
+    if (pnKepsek()) {   // Kepala sekolah: hanya melihat rekapan nilai CP & TP, tanpa tampilan input nilai guru
+        box.innerHTML = (pnTersedia ? '' : '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">Data penilaian belum tersedia di database.</div>') +
+            `<div class="bg-white/95 p-4 rounded-3xl border border-slate-200/70 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <label class="text-[11px] font-bold text-slate-500">Mata Pelajaran<select class="${SEL} w-full mt-1" onchange="pnPilih('mapel',this.value)">${pnOpts(pnS.mapel)}</select></label>
+            <p class="sm:col-span-2 text-[11px] text-slate-500">Tampilan Kepala Sekolah: rekapan nilai per mata pelajaran (hanya baca). Ganti kelas lewat pilihan kelas di bagian atas.</p></div>
+            <div class="bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden"><div class="px-4 pt-3 font-bold text-sm text-slate-800">Rekapan Nilai CP &amp; TP — ${pnMapelNama(pnS.mapel)}</div><div id="pn-rekap" class="overflow-x-auto p-3"></div></div>`;
+        pnRekap(); return;
+    }
     const kunci = pnMapelTerkunci(pnS.mapel), can = roleCanWrite('nilai') && !kunci, cps = pnCps(pnS.mapel);
     if (!cps.find((c) => c.id === pnS.cp)) pnS.cp = cps.length ? cps[0].id : null;
     const cp = cps.find((c) => c.id === pnS.cp);
@@ -3945,7 +4050,7 @@ function pnRender() {
     if (nb) h += `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">${nb} siswa belum diisi agamanya di Data Siswa, sehingga belum muncul di daftar mapel agama.</div>`;
     if (!cp) {
         h += `<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-600 text-center">Belum ada CP untuk <b>${pnMapelNama(pnS.mapel)}</b> pada semester ini.<br><button onclick="switchTab('cptp')" class="mt-3 bg-indigo-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">Isi CP &amp; TP dulu</button></div>`;
-        box.innerHTML = h; return;
+        h += pnKktpKartuGM(); box.innerHTML = h; return;
     }
     const tps = pnS.tp === 'all' ? cp.tps : cp.tps.filter((t) => String(t.id) === String(pnS.tp));
     const num = (t) => cp.tps.indexOf(t) + 1, th = 'p-2 border border-slate-200 text-center';
@@ -3964,6 +4069,7 @@ function pnRender() {
     h += `<div class="bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden"><div class="px-4 pt-3 text-[11px] text-slate-500">T1–T4 = nilai tugas · Nilai TP = rata-rata tugas · UH CP = ulangan harian CP · Nilai CP = (rata-rata Nilai TP × ${PN_W.tugas} + UH CP × ${PN_W.uh}) ÷ ${PN_W.tugas + PN_W.uh}. Kolom boleh dikosongkan.</div>
         <div class="overflow-x-auto p-3"><table class="text-xs whitespace-nowrap border-collapse"><thead class="bg-indigo-900 text-white"><tr>${hd1}</tr><tr>${hd2}</tr></thead><tbody>${rows || '<tr><td class="p-4 text-slate-500">Belum ada data siswa.</td></tr>'}</tbody></table></div></div>
         <div class="bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden"><div class="px-4 pt-3 font-bold text-sm text-slate-800">Rekapan Nilai CP &amp; TP — ${pnMapelNama(pnS.mapel)}</div><div id="pn-rekap" class="overflow-x-auto p-3"></div></div>`;
+    h += pnKktpKartuGM();
     box.innerHTML = h; pnRekap();
 }
 /* Tabel rekap bertingkat: di bawah tiap CP ada kolom TP 1..n (rata-rata tugas), UH CP, lalu Nilai CP.
@@ -3979,7 +4085,7 @@ function pnRekapTabel(m, cetak) {
     const body = siswa.map((s, idx) => {
         const r = pnRec(m, s.id), f = pnFinal(m, s.id), rc = pnAvg(cps.map((c) => pnCpVal(r, c)));
         const cpCells = cps.map((c) => tpsOf(c).map((t) => `<td class="${td}">${pnF(pnNA(r, t.id))}</td>`).join('') + `<td class="${td}">${pnF(r && r.uhcp ? pnNum(r.uhcp[c.id]) : null)}</td><td class="${td} font-semibold">${pnF(pnCpVal(r, c))}</td>`).join('');
-        return `<tr><td class="${td}">${idx + 1}</td><td class="p-2 border ${cetak ? 'border-slate-300' : 'border-slate-100'} font-bold">${pnEsc(s.nama)}</td>${cpCells}<td class="${td}">${pnF(rc)}</td><td class="${td}">${pnF(r && pnNum(r.uas) !== null ? pnNum(r.uas) : null)}</td><td class="${td} font-extrabold bg-indigo-50 text-indigo-900">${pnF(f)}</td><td class="${td}">${f === null ? '–' : pnPred(f)[1]}</td></tr>`;
+        return `<tr><td class="${td}">${idx + 1}</td><td class="p-2 border ${cetak ? 'border-slate-300' : 'border-slate-100'} font-bold">${pnEsc(s.nama)}</td>${cpCells}<td class="${td}">${pnF(rc)}</td><td class="${td}">${pnF(r && pnNum(r.uas) !== null ? pnNum(r.uas) : null)}</td><td class="${td} font-extrabold bg-indigo-50 text-indigo-900">${pnF(f)}</td><td class="${td}">${f === null ? '–' : pnPred(f, m)[1]}</td></tr>`;
     }).join('');
     const ket = `<p class="text-[10px] text-slate-500 mt-2">Keterangan: TP = rata-rata nilai tugas; Nilai CP = (rata-rata TP × ${PN_W.tugas} + UH CP × ${PN_W.uh}) ÷ ${PN_W.tugas + PN_W.uh}.</p>`;
     return `<table class="text-xs whitespace-nowrap border-collapse w-full">${head}<tbody>${body}</tbody></table>${ket}`;
@@ -4138,13 +4244,13 @@ function pnCetakHtml() {
     const L = pnLock(), m = L ? L : (window.pnCetakMapel || pnS.mapel), cps = pnCps(m), c = db.config || {};
     const low = (s) => { s = String(s || '').trim().replace(/[.\s]+$/, ''); return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; };
     const tpMode = (db.raporKelas || {}).dasar === 'tp';
-    const desc = (x) => x ? `${pnPred(x.v)[2]} ${low(x.text)}.` : '–';
+    const desc = (x) => x ? `${pnPred(x.v, m)[2]} ${low(x.text)}.` : '–';
     let nFb = 0;
     const rows = pnSiswa(m).map((s, idx) => {
         const f = pnFinal(m, s.id), d = pnDeskItems(m, s.id, tpMode), hl = pnDeskHiLo(d.items), hi = hl[0], lo = hl[1];
         if (d.fb) nFb++;
         const td = 'p-2 border border-slate-300 align-top';
-        return `<tr><td class="${td} text-center">${idx + 1}</td><td class="${td} font-bold">${pnEsc(s.nama)}${d.fb ? ' *' : ''}</td><td class="${td} text-center font-extrabold">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f)[1]}</td><td class="${td} whitespace-normal">${pnEsc(desc(hi))}</td><td class="${td} whitespace-normal">${pnEsc(desc(lo))}</td></tr>`;
+        return `<tr><td class="${td} text-center">${idx + 1}</td><td class="${td} font-bold">${pnEsc(s.nama)}${d.fb ? ' *' : ''}</td><td class="${td} text-center font-extrabold">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f, m)[1]}</td><td class="${td} whitespace-normal">${pnEsc(desc(hi))}</td><td class="${td} whitespace-normal">${pnEsc(desc(lo))}</td></tr>`;
     }).join('');
     const th = 'p-2 border border-slate-300';
     return `<div class="text-center mb-4"><h3 class="font-bold text-sm uppercase text-slate-800">REKAP NILAI AKHIR &amp; DESKRIPSI CAPAIAN — ${pnEsc(pnMapelNama(m)).toUpperCase()}</h3>
@@ -4370,7 +4476,7 @@ function rpCapaian(m, sid) {
     const f = pnFinal(m, sid), tpMode = (db.raporKelas || {}).dasar === 'tp';
     // dasar deskripsi: CP (nilai CP) atau TP (nilai tiap TP = rata-rata tugas); bila TP belum bernilai -> otomatis CP
     const d = pnDeskItems(m, sid, tpMode), hl = pnDeskHiLo(d.items);
-    const k = (x) => x ? `${pnPred(x.v)[2]} ${rpLow(x.text)}.` : '';
+    const k = (x) => x ? `${pnPred(x.v, m)[2]} ${rpLow(x.text)}.` : '';
     return { f: f, hi: k(hl[0]), lo: k(hl[1]), fb: d.fb };
 }
 /* Catatan di menu Rapor: mapel yang deskripsinya memakai CP karena nilai TP belum diisi */
@@ -4398,7 +4504,36 @@ function presensiSemesterRekap(sid) {
     const total = hh + s + i + a;
     return { h: hh, s: s, i: i, a: a, total: total, pct: total ? Math.round(hh / total * 100) : 0 };
 }
-const rpAbsen = (sid) => presensiSemesterRekap(sid);
+/* Ketidakhadiran di rapor: otomatis dari presensi harian, tetapi tiap angka (sakit / izin / tanpa keterangan) bisa DIISI MANUAL per siswa
+   (disimpan di data rapor sebagai abS / abI / abA). Kotak dikosongkan = kembali otomatis. */
+const rpAbsen = (sid) => {
+    const a = presensiSemesterRekap(sid), d = (db.rapor && db.rapor[sid]) || {}, man = {};
+    const pakai = (k, f) => { const v = d[k]; if (v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v))) { man[f] = true; return Math.max(0, Math.round(Number(v))); } return a[f]; };
+    return { h: a.h, s: pakai('abS', 's'), i: pakai('abI', 'i'), a: pakai('abA', 'a'), total: a.total, pct: a.pct, manual: man, otomatis: { s: a.s, i: a.i, a: a.a } };
+};
+const RP_ABS_KEY = { s: 'abS', i: 'abI', a: 'abA' };
+function rpSetAbsen(f, v) {
+    const k = RP_ABS_KEY[f]; if (!k) return;
+    const r = rpRec(), t = String(v == null ? '' : v).trim(), n = t === '' ? NaN : Math.round(Number(t.replace(',', '.')));
+    if (Number.isFinite(n) && n >= 0) r[k] = Math.min(366, n); else delete r[k];   // kosong/negatif/tidak valid -> kembali otomatis
+    rpAbsenSegarkan(); syncToCloud(); rpPreview();
+}
+function rpAbsenSegarkan() {   // perbarui kotak & keterangan tanpa menggambar ulang seluruh formulir
+    const ab = rpAbsen(rpSel), d = (db.rapor && db.rapor[rpSel]) || {};
+    ['s', 'i', 'a'].forEach((f) => {
+        const inp = document.getElementById('abs-in-' + f), cap = document.getElementById('abs-cap-' + f), man = !!ab.manual[f];
+        if (inp) { inp.value = man ? String(d[RP_ABS_KEY[f]]) : ''; inp.placeholder = String(ab.otomatis[f]); }
+        if (cap) { cap.textContent = man ? `Tercetak ${ab[f]} (manual; otomatis ${ab.otomatis[f]})` : `Tercetak ${ab[f]} (otomatis)`; cap.className = 'text-[10px] mt-1 ' + (man ? 'font-bold text-indigo-700' : 'text-slate-500'); }
+    });
+}
+function rpAbsenHtml(d, ab, dis) {
+    const kartu = (f, judul, w) => `<div class="rounded-xl bg-${w}-50 border border-${w}-200 p-2"><p class="text-[10px] font-bold text-${w}-700">${judul}</p>
+        <input id="abs-in-${f}" type="text" inputmode="numeric" maxlength="3" autocomplete="off" ${dis} value="${ab.manual[f] ? pnEsc(d[RP_ABS_KEY[f]]) : ''}" placeholder="${ab.otomatis[f]}" class="w-full text-center text-lg font-extrabold text-${w}-800 bg-white border border-${w}-200 rounded-lg py-1 focus:outline-none focus:ring-2 focus:ring-${w}-300 disabled:opacity-60" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onchange="rpSetAbsen('${f}',this.value)">
+        <p id="abs-cap-${f}" class="text-[10px] mt-1 ${ab.manual[f] ? 'font-bold text-indigo-700' : 'text-slate-500'}">${ab.manual[f] ? `Tercetak ${ab[f]} (manual; otomatis ${ab.otomatis[f]})` : `Tercetak ${ab[f]} (otomatis)`}</p></div>`;
+    return `<div><p class="text-[11px] font-bold text-slate-500 mb-1">Ketidakhadiran (otomatis dari Rekap Presensi Semester, bisa diketik manual)</p>
+        <div class="grid grid-cols-3 gap-2 text-center">${kartu('s', 'SAKIT', 'amber')}${kartu('i', 'IZIN', 'indigo')}${kartu('a', 'TANPA KETERANGAN', 'rose')}</div>
+        <p class="text-[10px] text-slate-400 mt-1">Angka abu-abu di dalam kotak = hasil otomatis dari presensi harian (libur akademik tidak dihitung). Ketik angka untuk menggantinya (mis. bila presensi tidak dicatat lewat Lentera); kosongkan kotak untuk kembali ke otomatis.</p></div>`;
+}
 function rpTanggal() {
     const t = (db.raporKelas && db.raporKelas.tgl) || new Date().toISOString().slice(0, 10);
     return new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -4455,43 +4590,88 @@ function rpRec() { db.rapor = db.rapor || {}; return db.rapor[rpSel] = db.rapor[
 function rpPreview() { const s = db.siswa.find((x) => x.id === rpSel), el = document.getElementById('rapor-preview'); if (s && el) el.innerHTML = rpHtml(s); }
 function rpPilih(id) { rpSel = Number(id); rpRender(); }
 function rpGeser(dl) { const i = db.siswa.findIndex((x) => x.id === rpSel) + dl; if (i >= 0 && i < db.siswa.length) rpPilih(db.siswa[i].id); }
-/* ---------- KKTP: batas nilai, predikat, kalimat awal deskripsi (per kelas) ---------- */
+/* ---------- KKTP: batas nilai, predikat, kalimat awal deskripsi (per kelas; wali kelas + per mapel) ---------- */
+let rpKktpKunci = 'wali';
+const kktpGM = () => typeof pnLock === 'function' && pnLock() !== null;
+function rpKktpKunciAktif() {
+    if (kktpGM()) return kktpKunciOf(pnLock());          // guru mapel: terkunci pada mapelnya sendiri
+    return KKTP_KUNCI.some((x) => x[0] === rpKktpKunci) ? rpKktpKunci : 'wali';
+}
+const kktpAda = (kk) => kk !== 'wali' && !!kktpParse((db.kktpMapel || {})[kk]);
+function kktpRender() { if (kktpGM()) pnRender(); else rpRender(); }
 function rpKktpList() {
-    const k = (db.raporKelas || {}).kktp;
+    const kk = rpKktpKunciAktif();
+    const k = kktpAda(kk) ? db.kktpMapel[kk] : (db.raporKelas || {}).kktp;     // mapel tanpa KKTP sendiri: tampilkan KKTP wali kelas
     const l = (Array.isArray(k) && k.length) ? k.map((x) => ({ min: Number(x.min) || 0, p: x.p || '', k: x.k || '' })) : PN_PRED.map((p) => ({ min: p[0], p: p[1], k: p[2] }));
     return l.sort((a, b) => b.min - a.min);
 }
+function kktpSimpanData(kk, l) {
+    if (kk === 'wali') { rpSetKelas('kktp', l); return true; }
+    if (!roleCanWrite('nilai')) { alert('Akun Anda hanya dapat melihat data ini (tidak memiliki izin mengubah).'); return false; }
+    if (!kmTersedia) { alert('KKTP per mapel belum aktif di database. Jalankan update_v13_kktp_mapel.sql di Supabase SQL Editor, lalu muat ulang halaman.'); return false; }
+    db.kktpMapel = db.kktpMapel || {}; db.kktpMapel[kk] = l; syncToCloud(); rpPreview(); return true;
+}
 function rpKktpSimpan(l, render) {
     l.sort((a, b) => b.min - a.min); if (l.length) l[l.length - 1].min = 0;   // baris terbawah selalu berlaku sampai nilai 0
-    rpSetKelas('kktp', l); if (render) rpRender();
+    const ok = kktpSimpanData(rpKktpKunciAktif(), l);
+    if (render || !ok) kktpRender();
 }
 function rpKktpSet(i, f, v) {
     const l = rpKktpList(); if (!l[i]) return;
     if (f === 'min') {
         let n = Math.round(Number(String(v).replace(',', '.'))); if (!Number.isFinite(n)) n = l[i].min;
         n = Math.max(1, Math.min(100, n));
-        if (l.some((x, j) => j !== i && x.min === n)) { alert('Nilai batas ' + n + ' sudah dipakai kategori lain.'); rpRender(); return; }
+        if (l.some((x, j) => j !== i && x.min === n)) { alert('Nilai batas ' + n + ' sudah dipakai kategori lain.'); kktpRender(); return; }
         l[i].min = n;
     } else l[i][f] = String(v);
     rpKktpSimpan(l, f === 'min');
 }
 function rpKktpTambah() { const l = rpKktpList(); let m = 50; while (m > 1 && l.some((x) => x.min === m)) m--; l.push({ min: m, p: 'Kategori baru', k: '' }); rpKktpSimpan(l, true); }
 function rpKktpHapus(i) { const l = rpKktpList(); if (l.length <= 1 || !confirm('Hapus kategori ini?')) return; l.splice(i, 1); rpKktpSimpan(l, true); }
-function rpKktpReset() { if (!confirm('Kembalikan ke pengaturan bawaan (90 / 80 / 68 / 0)?')) return; db.raporKelas = db.raporKelas || {}; delete db.raporKelas.kktp; syncToCloud(); rpPreview(); rpRender(); }
+function rpKktpReset() {
+    const kk = rpKktpKunciAktif();
+    if (kk === 'wali') {
+        if (!confirm('Kembalikan ke pengaturan bawaan (90 / 80 / 68 / 0)?')) return;
+        db.raporKelas = db.raporKelas || {}; delete db.raporKelas.kktp; syncToCloud(); rpPreview(); kktpRender(); return;
+    }
+    if (!roleCanWrite('nilai')) { alert('Akun Anda hanya dapat melihat data ini (tidak memiliki izin mengubah).'); return; }
+    if (!confirm('Hapus KKTP khusus ini? Deskripsi akan kembali mengikuti KKTP wali kelas.')) return;
+    if (db.kktpMapel) delete db.kktpMapel[kk];
+    syncToCloud(); rpPreview(); kktpRender();
+}
+function rpKktpPilih(k) { rpKktpKunci = k; kktpRender(); }
 function rpKktpCardHtml(dis, IN, card) {
+    const kk = rpKktpKunciAktif(), gm = kktpGM(), nama = (KKTP_KUNCI.find((x) => x[0] === kk) || [0, ''])[1];
+    const ikut = kk !== 'wali' && !kktpAda(kk), mati = (kk !== 'wali' && !kmTersedia) ? 'disabled' : dis;
     const kl = rpKktpList(), ik = IN + ' !py-1.5 !px-2 text-xs';
     const rows = kl.map((x, i) => {
         const last = i === kl.length - 1, atas = i === 0 ? 100 : kl[i - 1].min - 1;
-        return `<tr class="align-top"><td class="p-1 whitespace-nowrap">${last ? '<span class="inline-block text-center font-extrabold text-slate-500" style="width:4rem">0</span>' : `<input type="number" min="1" max="100" ${dis} value="${x.min}" class="${ik} text-center font-extrabold" style="width:4rem" onchange="rpKktpSet(${i},'min',this.value)">`}</td>
+        return `<tr class="align-top"><td class="p-1 whitespace-nowrap">${last ? '<span class="inline-block text-center font-extrabold text-slate-500" style="width:4rem">0</span>' : `<input type="number" min="1" max="100" ${mati} value="${x.min}" class="${ik} text-center font-extrabold" style="width:4rem" onchange="rpKktpSet(${i},'min',this.value)">`}</td>
         <td class="p-1 text-center font-bold text-slate-500 whitespace-nowrap">– ${atas}</td>
-        <td class="p-1"><input type="text" ${dis} value="${pnEsc(x.p)}" class="${ik} font-semibold" style="min-width:8rem" onchange="rpKktpSet(${i},'p',this.value)"></td>
-        <td class="p-1"><input type="text" ${dis} value="${pnEsc(x.k)}" class="${ik}" style="min-width:14rem" onchange="rpKktpSet(${i},'k',this.value)"></td>
-        <td class="p-1">${(!dis && kl.length > 1) ? `<button onclick="rpKktpHapus(${i})" title="Hapus kategori" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">✕</button>` : ''}</td></tr>`;
+        <td class="p-1"><input type="text" ${mati} value="${pnEsc(x.p)}" class="${ik} font-semibold" style="min-width:8rem" onchange="rpKktpSet(${i},'p',this.value)"></td>
+        <td class="p-1"><input type="text" ${mati} value="${pnEsc(x.k)}" class="${ik}" style="min-width:14rem" onchange="rpKktpSet(${i},'k',this.value)"></td>
+        <td class="p-1">${(!mati && kl.length > 1) ? `<button onclick="rpKktpHapus(${i})" title="Hapus kategori" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">✕</button>` : ''}</td></tr>`;
     }).join('');
+    const filter = gm ? `<p class="text-[11px] font-bold text-indigo-700">KKTP untuk: ${pnEsc(kk === 'wali' ? pnMapelNama(pnLock()) : nama)}</p>`
+        : `<label class="block text-[11px] font-bold text-slate-500">KKTP untuk<select class="${SEL} w-full sm:w-auto mt-1" onchange="rpKktpPilih(this.value)">${KKTP_KUNCI.map((x) => `<option value="${x[0]}" ${x[0] === kk ? 'selected' : ''}>${x[1]}${(x[0] !== 'wali' && !kktpAda(x[0])) ? ' (ikut wali kelas)' : ''}</option>`).join('')}</select></label>`;
+    let info;
+    if (kk === 'wali' && gm) info = 'Mata pelajaran ini memakai KKTP wali kelas (hanya dibaca). Pengaturannya ada di akun wali kelas.';
+    else if (kk === 'wali') info = 'Atur batas nilai, predikat, dan kalimat awal deskripsi rapor untuk kelas ini. Berlaku untuk semua mata pelajaran wali kelas, dan untuk mapel lain yang belum punya KKTP sendiri. Rentang atas dihitung otomatis; baris paling bawah berlaku sampai nilai 0.';
+    else info = `Atur KKTP ${pnEsc(nama)} untuk kelas ini. Predikat dan deskripsi nilai ${pnEsc(nama)} di rapor dan rekap mengikuti KKTP ini. ` + (ikut ? 'Saat ini masih mengikuti KKTP wali kelas; ubah salah satu isian di bawah untuk membuat KKTP sendiri.' : 'Rentang atas dihitung otomatis; baris paling bawah berlaku sampai nilai 0.');
+    const peringatan = (kk !== 'wali' && !kmTersedia) ? '<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">KKTP per mapel belum aktif di database. Jalankan <code>update_v13_kktp_mapel.sql</code> di Supabase SQL Editor, lalu muat ulang halaman.</div>' : '';
+    const tombolReset = kk === 'wali' ? 'Kembalikan ke bawaan' : 'Ikuti KKTP wali kelas';
+    const tombol = mati ? '' : `<div class="flex flex-wrap gap-2"><button onclick="rpKktpTambah()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">+ Tambah kategori</button>${ikut ? '' : `<button onclick="rpKktpReset()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">${tombolReset}</button>`}</div>`;
     return `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)</h3>
-        <p class="text-[11px] text-slate-500">Atur batas nilai, predikat, dan kalimat awal deskripsi rapor untuk kelas ini. Rentang atas dihitung otomatis; baris paling bawah berlaku sampai nilai 0.</p>
+        ${filter}${peringatan}
+        <p class="text-[11px] text-slate-500">${info}</p>
         <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-[10px] font-bold text-slate-500 text-left"><th class="p-1">Nilai min.</th><th class="p-1 text-center">Rentang</th><th class="p-1">Predikat</th><th class="p-1">Kalimat awal deskripsi rapor</th><th class="p-1"></th></tr></thead><tbody>${rows}</tbody></table></div>
-        ${dis ? '' : '<div class="flex flex-wrap gap-2"><button onclick="rpKktpTambah()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">+ Tambah kategori</button><button onclick="rpKktpReset()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Kembalikan ke bawaan</button></div>'}</div>`;
+        ${tombol}</div>`;
+}
+/* Kartu KKTP di menu Penilaian akun guru mapel (untuk mapelnya sendiri) */
+function pnKktpKartuGM() {
+    const L = pnLock(); if (L === null || !L) return '';
+    const dis = (roleCanWrite('nilai') && kktpKunciOf(L) !== 'wali') ? '' : 'disabled';
+    return rpKktpCardHtml(dis, 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-60', 'bg-white/95 p-4 sm:p-5 rounded-3xl border border-slate-200/70 shadow-sm space-y-3');
 }
 function rpSetKelas(k, v) { db.raporKelas = db.raporKelas || {}; db.raporKelas[k] = v; syncToCloud(); rpPreview(); }
 function rpSet(k, v) { rpRec()[k] = v; syncToCloud(); rpPreview(); }
@@ -4515,7 +4695,7 @@ function rpRender() {
         <select class="${IN} font-bold text-indigo-700" onchange="rpPilih(this.value)">${db.siswa.map((x, i) => `<option value="${x.id}" ${x.id === rpSel ? 'selected' : ''}>${i + 1}. ${pnEsc(x.nama)}</option>`).join('')}</select>
         <button onclick="rpGeser(1)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">›</button></div>
         <p class="text-[11px] text-slate-500">Nilai &amp; capaian kompetensi diambil otomatis dari menu Penilaian.</p>
-        <div><p class="text-[11px] font-bold text-slate-500 mb-1">Ketidakhadiran (otomatis dari Rekap Presensi Semester)</p><div class="grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-amber-50 border border-amber-200 p-2"><p class="text-[10px] font-bold text-amber-700">SAKIT</p><p class="text-lg font-extrabold text-amber-800">${ab.s}</p></div><div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2"><p class="text-[10px] font-bold text-indigo-700">IZIN</p><p class="text-lg font-extrabold text-indigo-800">${ab.i}</p></div><div class="rounded-xl bg-rose-50 border border-rose-200 p-2"><p class="text-[10px] font-bold text-rose-700">TANPA KETERANGAN</p><p class="text-lg font-extrabold text-rose-800">${ab.a}</p></div></div><p class="text-[10px] text-slate-400 mt-1">Angka berubah otomatis mengikuti presensi harian; libur akademik tidak dihitung.</p></div>
+        ${rpAbsenHtml(d, ab, dis)}
         ${lb('Kokurikuler siswa ini (kosongkan untuk memakai isian kelas)', `<textarea rows="3" ${dis} class="${IN} mt-1" onchange="rpSet('koku',this.value)">${pnEsc(d.koku || '')}</textarea>`)}
         <div class="space-y-2"><p class="text-[11px] font-bold text-slate-500">Ekstrakurikuler</p>${[0, 1, 2].map((i) => `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input type="text" ${dis} placeholder="Nama ekskul ${i + 1}" value="${pnEsc((ek[i] || {}).n || '')}" class="${IN}" onchange="rpSetEkskul(${i},'n',this.value)"><input type="text" ${dis} placeholder="Keterangan" value="${pnEsc((ek[i] || {}).k || '')}" class="${IN} sm:col-span-2" onchange="rpSetEkskul(${i},'k',this.value)"></div>`).join('')}</div>
         ${lb('Catatan Wali Kelas', `<textarea rows="3" ${dis} class="${IN} mt-1" onchange="rpSet('catatan',this.value)">${pnEsc(d.catatan || '')}</textarea>`)}
@@ -4524,6 +4704,55 @@ function rpRender() {
         <div class="${card}"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-sm text-slate-800">Pratinjau Rapor</h3><button onclick="rpBukaCetak()" class="bg-indigo-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl"><i class="fa-solid fa-print mr-1"></i> Cetak / Unduh Rapor</button></div>
         <div id="rapor-preview" class="overflow-x-auto border border-slate-200 rounded-2xl p-4 bg-white"></div></div>`;
     box.innerHTML = h; rpPreview();
+}
+
+/* ----- Isian Rapor: Kokurikuler, Ekstrakurikuler, Catatan Wali Kelas (satu tabel untuk semua siswa) -----
+   Data disimpan di db.rapor[idSiswa] (koku, ekskul[i].n / .k, catatan): sama persis dengan isian di menu Rapor Semester. */
+let riMode = 'koku';
+const RI_MODE = [['koku', 'Kokurikuler', 'fa-people-group'], ['ekskul', 'Ekstrakurikuler', 'fa-futbol'], ['catatan', 'Catatan Wali Kelas', 'fa-pen-to-square']];
+function riPilih(m) { riMode = m; riRender(); }
+function riRecS(sid) { db.rapor = db.rapor || {}; return db.rapor[sid] = db.rapor[sid] || {}; }
+function riSet(sid, k, v) { riRecS(Number(sid))[k] = v; syncToCloud(); }
+function riSetEkskul(sid, i, f, v) {
+    const r = riRecS(Number(sid)); r.ekskul = r.ekskul || [{}, {}, {}];
+    while (r.ekskul.length <= i) r.ekskul.push({});
+    r.ekskul[i] = r.ekskul[i] || {}; r.ekskul[i][f] = v; syncToCloud();
+}
+function riRender() {
+    const box = document.getElementById('ri-box'); if (!box) return;
+    const dis = roleCanWrite('rapor') ? '' : 'disabled', card = 'bg-white/95 rounded-3xl border border-slate-200/70 shadow-sm';
+    if (!RI_MODE.some((x) => x[0] === riMode)) riMode = 'koku';
+    let h = rpTersedia ? '' : '<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">Fitur ini belum aktif di database. Jalankan <code>update_v9_rapor_libur.sql</code> di Supabase SQL Editor, lalu muat ulang halaman.</div>';
+    h += `<div class="${card} p-3 flex flex-wrap gap-2">${RI_MODE.map((x) => `<button onclick="riPilih('${x[0]}')" class="px-4 py-2 rounded-xl text-xs font-bold ${x[0] === riMode ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"><i class="fa-solid ${x[2]} mr-1.5"></i>${x[1]}</button>`).join('')}</div>`;
+    const sw = db.siswa || [];
+    if (!sw.length) { box.innerHTML = h + '<div class="p-6 bg-white rounded-3xl border border-slate-200 text-sm text-slate-500 text-center">Belum ada data siswa pada kelas ini.</div>'; return; }
+    const rk = db.raporKelas || {}, D = (s) => (db.rapor && db.rapor[s.id]) || {};
+    const th = 'p-2 border border-slate-300 text-center font-bold text-xs', td = 'p-0 border border-slate-300 align-top', tn = 'p-2 border border-slate-300 text-center text-xs align-top text-slate-600';
+    const nm = (s) => `<td class="p-2 border border-slate-300 text-xs font-semibold text-slate-800 align-top sticky left-0 bg-white" style="min-width:12rem">${pnEsc(s.nama)}</td>`;
+    const grow = "oninput=\"this.style.height='auto';this.style.height=Math.max(56,this.scrollHeight)+'px'\"";
+    const ta = (v, ev, ph) => `<textarea rows="2" ${dis} ${grow} placeholder="${pnEsc(ph || '')}" class="w-full block text-xs p-2 bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-300 disabled:bg-slate-50 disabled:text-slate-500 resize-y" style="min-height:56px" onchange="${ev}">${pnEsc(v || '')}</textarea>`;
+    const terisi = (f) => sw.filter((s) => String(f(D(s)) || '').trim()).length;
+    const tab = (isi) => `<div class="${card} overflow-hidden"><div class="overflow-x-auto" style="max-height:70vh"><table class="w-full border-collapse text-xs">${isi}</table></div></div>`;
+    if (riMode === 'koku') {
+        h += `<div class="${card} p-4 space-y-2"><label class="block text-[11px] font-bold text-slate-500">Isian kelas (dipakai di rapor bila kolom siswa di bawah dikosongkan)<textarea rows="2" ${dis} class="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:opacity-60" onchange="rpSetKelas('koku',this.value)">${pnEsc(rk.koku || '')}</textarea></label>
+            <p class="text-[11px] text-slate-500">Terisi per siswa: <b>${terisi((d) => d.koku)}</b> dari ${sw.length} siswa.</p></div>`;
+        h += tab(`<thead class="bg-sky-100 sticky top-0 z-10"><tr><th class="${th}" style="width:3rem">NO.</th><th class="${th} sticky left-0 bg-sky-100">NAMA MURID</th><th class="${th}">DESKRIPSI KOKURIKULER<div class="font-semibold text-[10px] text-slate-600 normal-case">(Ketikkan deskripsi rapor kokurikuler dengan menentukan dimensi profil lulusan yang sudah diperkuat dan dimensi profil lulusan yang masih perlu penguatan)</div></th></tr></thead>
+            <tbody>${sw.map((s, i) => `<tr><td class="${tn}">${i + 1}</td>${nm(s)}<td class="${td}">${ta(D(s).koku, `riSet(${s.id},'koku',this.value)`, rk.koku ? 'Kosong = memakai isian kelas' : '')}</td></tr>`).join('')}</tbody>`);
+    } else if (riMode === 'ekskul') {
+        const names = [...new Set([].concat(...sw.map((s) => (D(s).ekskul || []).map((e) => String((e && e.n) || '').trim()))).filter(Boolean))].sort();
+        const grp = [['bg-sky-100', 'EKSTRAKURIKULER PILIHAN 1'], ['bg-rose-100', 'EKSTRAKURIKULER PILIHAN 2'], ['bg-violet-100', 'EKSTRAKURIKULER PILIHAN 3']];
+        h += `<div class="${card} p-4"><p class="text-[11px] text-slate-500">Isi nama ekstrakurikuler dan deskripsinya (tampil sebagai keterangan di rapor). Ekskul tanpa nama tidak ditampilkan di rapor. Terisi: <b>${terisi((d) => (d.ekskul || []).some((e) => e && e.n))}</b> dari ${sw.length} siswa.</p></div>
+            <datalist id="ri-ekskul-list">${names.map((n) => `<option value="${pnEsc(n)}"></option>`).join('')}</datalist>`;
+        h += tab(`<thead class="sticky top-0 z-10"><tr><th rowspan="3" class="${th} bg-sky-200" style="width:3rem">No.</th><th rowspan="3" class="${th} bg-sky-200 sticky left-0">Nama</th><th colspan="6" class="${th} bg-cyan-200">EKSTRAKURIKULER</th></tr>
+            <tr>${grp.map((g) => `<th colspan="2" class="${th} ${g[0]}">${g[1]}</th>`).join('')}</tr>
+            <tr>${grp.map((g, i) => `<th class="${th} ${g[0]}" style="min-width:9rem">Ekskul ${i + 1}</th><th class="${th} ${g[0]}" style="min-width:14rem">Deskripsi</th>`).join('')}</tr></thead>
+            <tbody>${sw.map((s, i) => { const ek = D(s).ekskul || []; return `<tr><td class="${tn}">${i + 1}</td>${nm(s)}${[0, 1, 2].map((j) => { const e = ek[j] || {}; return `<td class="${td}"><input type="text" list="ri-ekskul-list" ${dis} value="${pnEsc(e.n || '')}" class="w-full block text-xs p-2 bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-300 disabled:bg-slate-50 disabled:text-slate-500" onchange="riSetEkskul(${s.id},${j},'n',this.value)"></td><td class="${td}">${ta(e.k, `riSetEkskul(${s.id},${j},'k',this.value)`)}</td>`; }).join('')}</tr>`; }).join('')}</tbody>`);
+    } else {
+        h += `<div class="${card} p-4"><p class="text-[11px] text-slate-500">Terisi: <b>${terisi((d) => d.catatan)}</b> dari ${sw.length} siswa.</p></div>`;
+        h += tab(`<thead class="bg-sky-100 sticky top-0 z-10"><tr><th class="${th}" style="width:3rem">No.</th><th class="${th} sticky left-0 bg-sky-100">Nama</th><th class="${th}">Catatan Wali Kelas</th></tr></thead>
+            <tbody>${sw.map((s, i) => `<tr><td class="${tn}">${i + 1}</td>${nm(s)}<td class="${td}">${ta(D(s).catatan, `riSet(${s.id},'catatan',this.value)`)}</td></tr>`).join('')}</tbody>`);
+    }
+    box.innerHTML = h;
 }
 
 /* ----- Libur akademik ----- */
@@ -4755,7 +4984,7 @@ function syncFormat(ts) {
     const p = {}; new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Makassar', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(ts)).forEach((x) => { p[x.type] = x.value; });
     return `${p.weekday}, ${p.day} ${p.month} ${p.year}, ${p.hour}.${p.minute} WITA`;
 }
-const syncCardAllowed = () => !!me && !me.realRole && (me.role === 'guru_kelas' || me.role === 'guru_mapel');
+const syncCardAllowed = () => !!me && !me.realRole && (me.role === 'guru_kelas' || me.role === 'guru_mapel' || me.role === 'admin');   // admin ikut: kartu memuat status sinkron + Unduh/Pulihkan Cadangan
 function syncStatus() {
     const n = countPending(), rej = Object.keys(syncRejected), tot = rej.reduce((a, t) => a + syncRejected[t].jumlah, 0), kon = Object.keys(syncKonflik).reduce((a, t) => a + syncKonflik[t].length, 0);
     if (kon) return { ikon: '🔴', teks: `${kon} data bentrok` + (tot ? ` • ${tot} ditolak` : ''), chip: 'bg-rose-100 text-rose-700', border: 'border-rose-300' };
@@ -4772,22 +5001,162 @@ function cadanganInfoHtml() {
     const t = cadanganTerakhir(), lama = !t || (Date.now() - t) > 7 * 864e5;
     return `<p class="text-xs ${lama ? 'text-amber-700 font-semibold' : 'text-slate-500'} mt-1">Cadangan terakhir diunduh: ${t ? syncFormat(t) : 'belum pernah di perangkat ini'}${lama ? ' — disarankan mengunduh cadangan tiap minggu.' : ''}</p>`;
 }
-async function unduhCadangan() {
+function cadangBuatPaket() {   // paket cadangan untuk kelas + semester yang sedang termuat di memori
+    const R = toRows(db), tabel = {}, jumlah = {};
+    Object.keys(R).forEach((t) => { if (R[t] && R[t].length) { tabel[t] = R[t]; jumlah[t] = R[t].length; } });
+    const c = db.config || {};
+    return { aplikasi: 'Lentera Kelas', format: 1, dibuat: new Date().toISOString(), peran: currentRole, pengguna: (me && (me.nama || me.email)) || '', kelas: c.kelas || '', kelas_id: activeKelasId, semester: viewSem, tahun_ajaran: c.ta || '', jumlah_baris: jumlah, tabel: tabel };
+}
+/* Admin: cadangkan SEMUA kelas (semester yang sedang dilihat) ke satu berkas. Memuat kelas satu per satu lalu kembali ke kelas semula.
+   Selama proses, pembaruan otomatis dihentikan (window.__cadangSemua) agar tidak bentrok. */
+async function unduhCadanganSemua() {
+    if (!me || currentRole !== 'admin') return alert('Fitur ini hanya untuk admin.');
+    const daftar = (kelasList || []).slice();
+    if (!daftar.length) return alert('Belum ada kelas untuk dicadangkan.');
+    if (countPending() > 0) return alert('Masih ada perubahan yang belum terkirim ke server. Klik "Sinkron Sekarang", tunggu sampai hijau, lalu ulangi.');
+    if (!confirm(`Cadangkan ${daftar.length} kelas (Semester ${viewSem}) sekaligus?\n\nProses memerlukan beberapa menit. Jangan menutup halaman atau mengklik apa pun sampai selesai. Kelas yang diarsipkan tidak ikut.`)) return;
+    const awal = activeKelasId, paket = [], gagal = [];
+    const layar = document.createElement('div');
+    layar.className = 'fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4';
+    layar.innerHTML = '<div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center space-y-2 shadow-xl"><p class="font-bold text-slate-800">Mencadangkan semua kelas…</p><p id="cadang-status" class="text-sm text-slate-600">Menyiapkan…</p><p class="text-[11px] text-slate-400">Jangan menutup atau mengklik halaman ini.</p></div>';
+    document.body.appendChild(layar);
+    window.__cadangSemua = true;
+    try {
+        for (let i = 0; i < daftar.length; i++) {
+            const k = daftar[i], st = document.getElementById('cadang-status'); if (st) st.textContent = `Kelas ${i + 1} dari ${daftar.length}: ${k.nama}`;
+            try { await loadKelasData(k.id); await ensureTables(lazySet()); paket.push(cadangBuatPaket()); }
+            catch (e) { console.warn('[Lentera] cadangan kelas gagal', k.nama, e); gagal.push(k.nama); }
+        }
+    } finally {
+        window.__cadangSemua = false;
+        try { if (awal && activeKelasId !== awal) await loadKelasData(awal); populateKelasSelect(); applyConfigToUI(); renderAll(); hideDeniedButtons(); } catch (e) { console.warn(e); }
+        layar.remove();
+    }
+    if (!paket.length) return alert('Tidak ada kelas yang berhasil dicadangkan. Periksa koneksi internet lalu coba lagi.');
+    const c0 = paket[0], total = paket.reduce((n, x) => n + Object.values(x.jumlah_baris).reduce((a, b) => a + b, 0), 0);
+    const semua = { aplikasi: 'Lentera Kelas', format: 2, dibuat: new Date().toISOString(), peran: currentRole, pengguna: (me && (me.nama || me.email)) || '', semester: viewSem, tahun_ajaran: c0.tahun_ajaran || '', jumlah_kelas: paket.length, paket: paket };
+    const nama = `Cadangan-Lentera_SEMUA-KELAS_${viewSem}_${new Date().toISOString().slice(0, 10)}.json`;
+    cdSave(new Blob([JSON.stringify(semua)], { type: 'application/json' }), nama);
+    try { localStorage.setItem(CADANGAN_KEY, String(Date.now())); } catch (e) { /* abaikan */ }
+    syncSetUI();
+    alert(`Cadangan diunduh: ${nama}\n\n${paket.length} kelas, ${total} baris data.` + (gagal.length ? `\n\nGAGAL dicadangkan (ulangi untuk kelas ini): ${gagal.join(', ')}` : '') + `\n\nIngat: ini hanya Semester ${viewSem}. Ganti semester lalu ulangi untuk semester lainnya. Simpan berkas di tempat aman; berkas memuat data siswa.`);
+}
+async function unduhCadangan(opsi) {
+    opsi = (opsi && typeof opsi === 'object' && !opsi.target) ? opsi : {};
     try {
         if (!activeKelasId) return alert('Belum ada kelas aktif untuk dicadangkan.');
         const n = countPending();
-        if (n > 0 && !confirm(`Ada ${n} perubahan yang belum terkirim ke server. Cadangan memuat data yang tampil di layar, termasuk yang belum terkirim. Lanjutkan?`)) return;
+        if (!opsi.senyap && n > 0 && !confirm(`Ada ${n} perubahan yang belum terkirim ke server. Cadangan memuat data yang tampil di layar, termasuk yang belum terkirim. Lanjutkan?`)) return;
         await ensureTables(lazySet());            // muat dulu tabel yang dimuat belakangan agar cadangan lengkap
-        const R = toRows(db), tabel = {}, jumlah = {};
-        Object.keys(R).forEach((t) => { if (R[t] && R[t].length) { tabel[t] = R[t]; jumlah[t] = R[t].length; } });
-        const c = db.config || {}, total = Object.values(jumlah).reduce((a, b) => a + b, 0);
-        const paket = { aplikasi: 'Lentera Kelas', format: 1, dibuat: new Date().toISOString(), peran: currentRole, pengguna: (me && (me.nama || me.email)) || '', kelas: c.kelas || '', kelas_id: activeKelasId, semester: viewSem, tahun_ajaran: c.ta || '', jumlah_baris: jumlah, tabel: tabel };
-        const nama = `Cadangan-Lentera_${String(c.kelas || 'kelas').replace(/[^\w-]+/g, '')}_${viewSem}_${new Date().toISOString().slice(0, 10)}.json`;
+        const paket = cadangBuatPaket(), c = db.config || {}, jumlah = paket.jumlah_baris, total = Object.values(jumlah).reduce((a, b) => a + b, 0);
+        const nama = `${opsi.prefix || 'Cadangan-Lentera'}_${String(c.kelas || 'kelas').replace(/[^\w-]+/g, '')}_${viewSem}_${new Date().toISOString().slice(0, 10)}.json`;
         cdSave(new Blob([JSON.stringify(paket)], { type: 'application/json' }), nama);
         try { localStorage.setItem(CADANGAN_KEY, String(Date.now())); } catch (e) { /* abaikan */ }
         syncSetUI();
-        alert(`Cadangan diunduh: ${nama}\n\nBerisi ${total} baris dari ${Object.keys(jumlah).length} tabel. Simpan di tempat aman (mis. Google Drive sekolah). Berkas ini memuat data siswa, jangan dibagikan sembarangan.`);
+        if (!opsi.senyap) alert(`Cadangan diunduh: ${nama}\n\nBerisi ${total} baris dari ${Object.keys(jumlah).length} tabel. Simpan di tempat aman (mis. Google Drive sekolah). Berkas ini memuat data siswa, jangan dibagikan sembarangan.`);
     } catch (e) { alert('Gagal membuat cadangan: ' + (e.message || e)); }
+}
+/* ---------- Pulihkan dari cadangan ----------
+   Hanya MENAMBAH baris yang hilang (mode "hilang") atau juga MENIMPA baris yang berbeda (mode "timpa"); tidak pernah menghapus.
+   Data dipasang ke layar lewat terapkanTabel() lalu dikirim oleh mesin sinkronisasi biasa (RLS, anti-bentrok, dan laporan kegagalan tetap berlaku). */
+const PULIH_TABEL = ['siswa', 'cp_tp_tingkat', 'penilaian', 'rapor', 'rapor_kelas', 'kktp_mapel', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'libur_akademik'];
+function cadangSemuaTombol() {
+    if (!me || currentRole !== 'admin') return '';
+    return '<button onclick="unduhCadanganSemua()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-boxes-stacked"></i> Cadangkan Semua Kelas</button>';
+}
+function pulihTombol() {
+    if (!me || !(currentRole === 'admin' || currentRole === 'guru_kelas') || !roleCanWrite('siswa')) return '';
+    return '<button onclick="pulihMulai()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i> Pulihkan dari Cadangan</button>';
+}
+function pulihSS(o) {   // JSON dengan urutan kunci tetap, untuk membandingkan isi baris
+    if (Array.isArray(o)) return '[' + o.map(pulihSS).join(',') + ']';
+    if (o && typeof o === 'object') return '{' + Object.keys(o).sort().map((k) => JSON.stringify(k) + ':' + pulihSS(o[k])).join(',') + '}';
+    return JSON.stringify(o === undefined ? null : o);
+}
+function pulihRencana(tabel) {
+    const cur = toRows(db), out = [], sidAda = new Set((cur.siswa || []).map((r) => Number(r.id)));
+    ((tabel.siswa) || []).forEach((r) => { if (r && r.id !== undefined && r.id !== null) sidAda.add(Number(r.id)); });   // siswa dari cadangan dipulihkan lebih dulu
+    PULIH_TABEL.forEach((t) => {
+        const b = Array.isArray(tabel[t]) ? tabel[t] : []; if (!b.length) return;
+        const x = { t: t, nama: (typeof TABEL_NAMA !== 'undefined' && TABEL_NAMA[t]) || t, total: b.length, baru: 0, beda: 0, sama: 0, tak: 0, rows: [], bedaKeys: new Set(), cur: cur[t] || [] };
+        if (!tabelBolehSinkron(t)) { x.lewati = 'fitur ini belum aktif di database'; out.push(x); return; }
+        const curMap = {}; x.cur.forEach((r) => { curMap[keyOf(t, r)] = r; });
+        b.forEach((r) => {
+            if (!r || typeof r !== 'object' || PK[t].some((c) => r[c] === undefined || r[c] === null || r[c] === '')) { x.tak++; return; }
+            if (r.siswa_id !== undefined && !sidAda.has(Number(r.siswa_id))) { x.tak++; return; }   // siswanya tidak ada -> tidak bisa dipasang
+            const k = keyOf(t, r), c = curMap[k]; x.rows.push(r);
+            if (!c) x.baru++; else if (pulihSS(c) !== pulihSS(r)) { x.beda++; x.bedaKeys.add(k); } else x.sama++;
+        });
+        out.push(x);
+    });
+    return out;
+}
+function pulihMulai() {
+    if (!me || !(currentRole === 'admin' || currentRole === 'guru_kelas')) return alert('Pemulihan hanya untuk admin dan wali kelas.');
+    if (!activeKelasId) return alert('Belum ada kelas aktif.');
+    if (!roleCanWrite('siswa')) return alert('Periode ini hanya bisa dibaca (arsip), sehingga tidak bisa dipulihkan.');
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; try { await pulihBaca(await f.text()); } catch (e) { alert('Berkas tidak bisa diproses: ' + ((e && e.message) || e)); } };
+    inp.click();
+}
+async function pulihBaca(teks) {
+    let p; try { p = JSON.parse(teks); } catch (e) { return alert('Berkas ini bukan cadangan yang valid (bukan JSON).'); }
+    if (p && p.aplikasi === 'Lentera Kelas' && p.format === 2 && Array.isArray(p.paket)) {   // berkas "Cadangkan Semua Kelas": pakai bagian kelas yang sedang dibuka
+        const bagian = p.paket.find((x) => x && x.kelas_id === activeKelasId);
+        if (!bagian) return alert(`Kelas yang sedang dibuka ("${(db.config || {}).kelas || '?'}") tidak ada di cadangan ini. Buka kelas yang ada di cadangan (${p.paket.map((x) => x.kelas).join(', ')}), lalu ulangi.`);
+        p = bagian;
+    }
+    if (!p || p.aplikasi !== 'Lentera Kelas' || !p.tabel || typeof p.tabel !== 'object') return alert('Ini bukan berkas cadangan Lentera Kelas.');
+    if (p.format !== 1) return alert('Versi format cadangan ini tidak dikenal oleh aplikasi.');
+    const nmKelas = (db.config || {}).kelas || '?';
+    if (p.kelas_id !== activeKelasId) return alert(`Cadangan ini untuk kelas "${p.kelas || '?'}", bukan kelas yang sedang dibuka ("${nmKelas}"). Buka kelas yang sama dengan cadangan, lalu ulangi.`);
+    if (p.semester !== viewSem) return alert(`Cadangan ini untuk semester ${p.semester}, sedangkan yang sedang dibuka semester ${viewSem}. Ganti semester terlebih dahulu, lalu ulangi.`);
+    if (countPending() > 0) return alert('Masih ada perubahan yang belum terkirim ke server. Klik "Sinkron Sekarang", tunggu sampai hijau, lalu ulangi pemulihan.');
+    await ensureTables(lazySet());                       // pastikan data kelas termuat lengkap sebelum dibandingkan
+    const plan = pulihRencana(p.tabel);
+    window.__pulih = { tabel: p.tabel, kelasId: p.kelas_id, semester: p.semester };
+    const aktif = plan.filter((x) => !x.lewati), tBaru = aktif.reduce((n, x) => n + x.baru, 0), tBeda = aktif.reduce((n, x) => n + x.beda, 0);
+    const cpBeda = aktif.some((x) => x.t === 'cp_tp_tingkat' && x.beda > 0);
+    const baris = plan.map((x) => `<tr class="border-t border-slate-100"><td class="py-1.5 pr-2">${pnEsc(x.nama)}${x.lewati ? `<span class="block text-[10px] text-amber-600">dilewati: ${pnEsc(x.lewati)}</span>` : ''}${x.tak ? `<span class="block text-[10px] text-slate-400">${x.tak} baris dilewati (data tidak lengkap / siswanya tidak ada)</span>` : ''}</td><td class="text-center">${x.total}</td><td class="text-center font-bold ${x.baru ? 'text-emerald-600' : 'text-slate-300'}">${x.lewati ? '–' : x.baru}</td><td class="text-center font-bold ${x.beda ? 'text-amber-600' : 'text-slate-300'}">${x.lewati ? '–' : x.beda}</td></tr>`).join('');
+    const tgl = p.dibuat ? new Date(p.dibuat).toLocaleString('id-ID') : '?';
+    const kepala = `<h3 class="font-bold text-slate-800">Pulihkan dari Cadangan</h3><p class="text-xs text-slate-500">${pnEsc(p.kelas || '')} · Semester ${pnEsc(p.semester)} · dibuat ${pnEsc(tgl)}${p.pengguna ? ' oleh ' + pnEsc(p.pengguna) : ''}</p>`;
+    if (!tBaru && !tBeda) return mdOpen('modal-pulih', kepala + `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">Tidak ada yang perlu dipulihkan: semua data di cadangan ini sudah ada dan sama di aplikasi.</div><table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500 text-left"><th>Tabel</th><th class="text-center">Di cadangan</th><th class="text-center">Hilang</th><th class="text-center">Berbeda</th></tr></thead><tbody>${baris}</tbody></table><div class="flex justify-end pt-2"><button onclick="mdClose('modal-pulih')" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700">Tutup</button></div>`);
+    mdOpen('modal-pulih', kepala + `
+        <table class="w-full text-xs"><thead><tr class="text-[10px] text-slate-500 text-left"><th>Tabel</th><th class="text-center">Di cadangan</th><th class="text-center">Hilang di aplikasi</th><th class="text-center">Isi berbeda</th></tr></thead><tbody>${baris}</tbody></table>
+        <div class="space-y-2 text-xs">
+          <label class="flex gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer"><input type="radio" name="pulih-mode" value="hilang" checked class="mt-0.5"><span><b>Kembalikan yang hilang saja</b> (disarankan)<br><span class="text-slate-500">Hanya menambahkan ${tBaru} baris yang tidak ada di aplikasi. Data yang sudah ada tidak diubah.</span></span></label>
+          <label class="flex gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer"><input type="radio" name="pulih-mode" value="timpa" class="mt-0.5"><span><b>Kembalikan dan timpa dengan isi cadangan</b><br><span class="text-slate-500">Menambahkan ${tBaru} baris dan mengganti ${tBeda} baris yang isinya berbeda. Perubahan setelah cadangan ikut tertimpa. Sebelum menimpa, aplikasi otomatis mengunduh cadangan kondisi saat ini.</span></span></label>
+          ${cpBeda ? '<label class="flex gap-2 p-2 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="pulih-cp" class="mt-0.5"><span>Ikut menimpa CP &amp; TP (dipakai bersama semua kelas di tingkat ini; biasanya jangan dicentang)</span></label>' : ''}
+        </div>
+        <p class="text-[11px] text-slate-500">Pemulihan tidak menghapus data apa pun. Data dipasang di layar lalu dikirim ke server lewat sinkronisasi biasa; pantau kartu "Sinkronisasi Data" sampai hijau.</p>` + mdBtns('modal-pulih', 'pulihTerapkan()', 'Terapkan Pemulihan'));
+}
+async function pulihTerapkan() {
+    const P = window.__pulih; if (!P) return;
+    const mode = (document.querySelector('input[name="pulih-mode"]:checked') || {}).value === 'timpa' ? 'timpa' : 'hilang';
+    const timpaCp = !!(document.getElementById('pulih-cp') || {}).checked;
+    mdClose('modal-pulih');
+    if (!activeKelasId || activeKelasId !== P.kelasId || viewSem !== P.semester) return alert('Kelas atau semester yang dibuka berubah. Ulangi pemulihan.');
+    if (!roleCanWrite('siswa')) return alert('Akun atau periode ini tidak boleh mengubah data.');
+    if (countPending() > 0) return alert('Ada perubahan yang belum terkirim. Sinkronkan dulu, lalu ulangi pemulihan.');
+    try {
+        if (mode === 'timpa') await unduhCadangan({ senyap: true, prefix: 'Sebelum-Pemulihan' });   // jaring pengaman sebelum menimpa
+        const plan = pulihRencana(P.tabel);                    // hitung ulang dari kondisi terkini
+        let tambah = 0, timpa = 0;
+        plan.filter((x) => !x.lewati).forEach((x) => {
+            const hasil = x.cur.slice(), idx = {}; hasil.forEach((r, i) => { idx[keyOf(x.t, r)] = i; });
+            let ubah = false;
+            x.rows.forEach((r) => {
+                const k = keyOf(x.t, r);
+                if (!(k in idx)) { hasil.push(r); idx[k] = hasil.length - 1; tambah++; ubah = true; }
+                else if (mode === 'timpa' && x.bedaKeys.has(k) && (x.t !== 'cp_tp_tingkat' || timpaCp)) { hasil[idx[k]] = r; timpa++; ubah = true; }
+            });
+            if (ubah) terapkanTabel(x.t, hasil);               // siswa diproses lebih dulu (urutan PULIH_TABEL)
+        });
+        window.__pulih = null;
+        try { renderAll(); if (typeof hideDeniedButtons === 'function') hideDeniedButtons(); } catch (e) { console.warn(e); }
+        syncToCloud(true);
+        alert(tambah || timpa ? `Pemulihan diterapkan di layar: ${tambah} baris ditambahkan, ${timpa} baris ditimpa.\n\nSekarang data dikirim ke server. Tunggu kartu "Sinkronisasi Data" berwarna hijau; jika ada baris yang ditolak, alasannya tampil di kartu itu.` : 'Tidak ada baris yang perlu dipulihkan.');
+    } catch (e) { alert('Pemulihan gagal: ' + ((e && e.message) || e)); }
 }
 function syncSetUI() {
     const hosts = ['sync-card-dashboard', 'sync-card-agenda'].map((i) => document.getElementById(i)).filter(Boolean);
@@ -4806,15 +5175,17 @@ function syncSetUI() {
             ${cadanganInfoHtml()}${lama ? '<p class="text-xs font-bold text-rose-600 mt-1">⚠️ Sudah lebih dari 3 hari tidak sinkron. Segera sinkronkan.</p>' : ''}
             ${st.info ? `<p class="text-xs ${st.infoCls} mt-1">${st.info}</p>` : ''}${daftarKonflik}${daftar}</div>
             <div class="flex flex-col gap-2 shrink-0"><button onclick="syncSekarang()" ${busy ? 'disabled' : ''} class="bg-indigo-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-rotate ${busy ? 'fa-spin' : ''}"></i> ${busy ? 'Menyinkronkan…' : 'Sinkron Sekarang'}</button>
-            <button onclick="unduhCadangan()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> Unduh Cadangan</button></div></div></div>`;
+            <button onclick="unduhCadangan()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> Unduh Cadangan</button>${cadangSemuaTombol()}${pulihTombol()}</div></div></div>`;
     }
     hosts.forEach((e) => { e.innerHTML = html; e.classList.toggle('hidden', !html); });
 }
 async function syncRefresh() {
+    if (window.__cadangSemua) return;            // sedang mencadangkan semua kelas: jangan memuat ulang di tengah proses
     await loadKelasData(activeKelasId);    // menandai waktu sinkron hanya bila berhasil
     populateKelasSelect(); applyConfigToUI(); renderAll(); hideDeniedButtons();
     if (activeTab === 'cetak') renderCetak(window.currentDocTypeCetak || 'presensi');
     if (activeTab === 'rapor') rpRender();
+    if (activeTab === 'raporisi') riRender();
     syncSetUI();
 }
 async function syncSekarang() {
@@ -5057,8 +5428,8 @@ function haRender() {
         <div class="flex flex-wrap items-center gap-2 text-[11px]"><span class="font-bold text-slate-500">Isi semua skor:</span>${[4, 3, 2, 1].map((n) => `<button onclick="haIsiSemua(${n})" ${dis} class="px-3 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">${n}</button>`).join('')}</div>
         <label class="block text-[11px] font-bold text-slate-500">Catatan (opsional)<textarea id="ha-cat" rows="2" ${dis} class="${IN} mt-1">${pnEsc(ed ? ed.catatan : '')}</textarea></label>
         <div class="flex justify-end gap-2">${ed ? '<button onclick="haPilih(\'kat\',haKat)" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700">Batal</button>' : ''}<button onclick="haSimpan()" ${dis} class="px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white">Simpan Catatan</button></div></div>`;
-    h += `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Riwayat Hafalan — ${pnEsc(s.nama)}</h3>${recs.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-2 text-left">Kategori</th><th class="p-2 text-left">Hafalan</th><th class="p-2">Tanggal</th><th class="p-2">Skor</th><th class="p-2">Nilai</th><th class="p-2"></th></tr></thead><tbody>${recs.sort((a, b) => (a.kategori + a.tgl).localeCompare(b.kategori + b.tgl)).map((r) => { const n = haNilai(r); return `<tr class="border-t border-slate-100"><td class="p-2">${pnEsc(r.kategori)}</td><td class="p-2 font-semibold">${pnEsc(r.item)}</td><td class="p-2 text-center">${pnEsc(r.tgl)}</td><td class="p-2 text-center">${Object.values(r.skor || {}).join(' · ')}</td><td class="p-2 text-center font-bold">${n === null ? '–' : n} <span class="font-normal text-slate-500">${n === null ? '' : pnPred(n)[1]}</span></td><td class="p-2 whitespace-nowrap"><button onclick="haEdit(${r.i})" class="text-indigo-600 font-semibold mr-2">Ubah</button><button onclick="haHapus(${r.i})" class="text-rose-600 font-semibold">Hapus</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">Belum ada catatan hafalan untuk siswa ini.</p>'}</div>`;
-    h += `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Rekap Kelas</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-800 text-white"><tr><th class="p-2">No</th><th class="p-2 text-left">Nama Siswa</th>${kats.map((k) => `<th class="p-2">${pnEsc(k)}</th>`).join('')}<th class="p-2">Nilai rata-rata</th><th class="p-2">Predikat</th></tr></thead><tbody>${sw.map((x, i) => { const rs = (db.hafAgama || []).filter((r) => r.siswaId === x.id), ns = rs.map(haNilai).filter((v) => v !== null), rata = ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) / ns.length) : null; return `<tr class="border-t border-slate-100"><td class="p-2 text-center">${i + 1}</td><td class="p-2 font-semibold">${pnEsc(x.nama)}</td>${kats.map((k) => `<td class="p-2 text-center">${rs.filter((r) => r.kategori === k).length}</td>`).join('')}<td class="p-2 text-center font-bold">${rata === null ? '–' : rata}</td><td class="p-2 text-center">${rata === null ? '–' : pnPred(rata)[1]}</td></tr>`; }).join('')}</tbody></table></div><p class="text-[10px] text-slate-400">Nilai = rata-rata skor (1–4) dikonversi ke skala 0–100. Angka pada kolom kategori = jumlah hafalan yang sudah dicatat.</p></div>`;
+    h += `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Riwayat Hafalan — ${pnEsc(s.nama)}</h3>${recs.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-2 text-left">Kategori</th><th class="p-2 text-left">Hafalan</th><th class="p-2">Tanggal</th><th class="p-2">Skor</th><th class="p-2">Nilai</th><th class="p-2"></th></tr></thead><tbody>${recs.sort((a, b) => (a.kategori + a.tgl).localeCompare(b.kategori + b.tgl)).map((r) => { const n = haNilai(r); return `<tr class="border-t border-slate-100"><td class="p-2">${pnEsc(r.kategori)}</td><td class="p-2 font-semibold">${pnEsc(r.item)}</td><td class="p-2 text-center">${pnEsc(r.tgl)}</td><td class="p-2 text-center">${Object.values(r.skor || {}).join(' · ')}</td><td class="p-2 text-center font-bold">${n === null ? '–' : n} <span class="font-normal text-slate-500">${n === null ? '' : pnPred(n, me && me.mapel)[1]}</span></td><td class="p-2 whitespace-nowrap"><button onclick="haEdit(${r.i})" class="text-indigo-600 font-semibold mr-2">Ubah</button><button onclick="haHapus(${r.i})" class="text-rose-600 font-semibold">Hapus</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">Belum ada catatan hafalan untuk siswa ini.</p>'}</div>`;
+    h += `<div class="${card}"><h3 class="font-bold text-sm text-slate-800">Rekap Kelas</h3><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-slate-800 text-white"><tr><th class="p-2">No</th><th class="p-2 text-left">Nama Siswa</th>${kats.map((k) => `<th class="p-2">${pnEsc(k)}</th>`).join('')}<th class="p-2">Nilai rata-rata</th><th class="p-2">Predikat</th></tr></thead><tbody>${sw.map((x, i) => { const rs = (db.hafAgama || []).filter((r) => r.siswaId === x.id), ns = rs.map(haNilai).filter((v) => v !== null), rata = ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) / ns.length) : null; return `<tr class="border-t border-slate-100"><td class="p-2 text-center">${i + 1}</td><td class="p-2 font-semibold">${pnEsc(x.nama)}</td>${kats.map((k) => `<td class="p-2 text-center">${rs.filter((r) => r.kategori === k).length}</td>`).join('')}<td class="p-2 text-center font-bold">${rata === null ? '–' : rata}</td><td class="p-2 text-center">${rata === null ? '–' : pnPred(rata, me && me.mapel)[1]}</td></tr>`; }).join('')}</tbody></table></div><p class="text-[10px] text-slate-400">Nilai = rata-rata skor (1–4) dikonversi ke skala 0–100. Angka pada kolom kategori = jumlah hafalan yang sudah dicatat.</p></div>`;
     box.innerHTML = h;
 }
 </script>
@@ -5101,7 +5472,7 @@ function nhHalaman(s) {
         isi += `<p class="font-bold mt-3 mb-1">${pnEsc(m.label)}</p><table class="mapel-tbl w-full border-collapse border border-slate-400 text-xs" style="table-layout:fixed"><colgroup><col style="width:38%">${sel(() => `<col style="width:${lebar}%">`)}<col style="width:10%"></colgroup>
             <thead><tr class="bg-slate-200"><th class="${td} text-left">Tujuan Pembelajaran (TP)</th>${sel((k) => `<th class="${td} text-center">T${k + 1}</th>`)}<th class="${td} text-center">Nilai TP</th></tr></thead>
             <tbody>${baris}<tr><td colspan="${nT + 1}" class="${td} text-right">UAS</td><td class="${tc}">${nhAngka(r.uas)}</td></tr><tr><td colspan="${nT + 1}" class="${td} text-right font-bold">Nilai Akhir</td><td class="${tc} font-bold">${pnF(pnFinal(m.key, s.id))}</td></tr></tbody></table>`;
-        const b2 = []; cps.forEach((cp) => (cp.tps || []).forEach((tp) => { const v = pnNA(r, tp.id); if (v !== null && String(tp.t || '').trim()) b2.push(`<p class="text-justify" style="margin:2px 0">• ${pnEsc(pnPred(v)[2])} ${pnEsc(rpLow(tp.t))}.</p>`); }));
+        const b2 = []; cps.forEach((cp) => (cp.tps || []).forEach((tp) => { const v = pnNA(r, tp.id); if (v !== null && String(tp.t || '').trim()) b2.push(`<p class="text-justify" style="margin:2px 0">• ${pnEsc(pnPred(v, m.key)[2])} ${pnEsc(rpLow(tp.t))}.</p>`); }));
         if (b2.length) desk += `<p class="font-bold mt-2 mb-1">${pnEsc(m.label)}</p>${b2.join('')}`;
     });
     const h6 = (a, b, c2, d2, bold) => `<tr><td class="py-0.5 align-top">${a}</td><td class="py-0.5 align-top">:</td><td class="py-0.5 align-top${bold ? ' font-bold' : ''}" style="padding-right:6mm">${b}</td><td class="py-0.5 align-top">${c2}</td><td class="py-0.5 align-top">:</td><td class="py-0.5 align-top">${d2}</td></tr>`;
@@ -5222,15 +5593,15 @@ function pnPresetKelas(aspect, level) {
     const LOGO_SEKOLAH = 'data:image/png;base64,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';
 
     const ROLE_LABEL = { admin: 'Admin', kepsek: 'Kepala Sekolah', guru_kelas: 'Wali Kelas', guru_mapel: 'Guru Mapel', siswa: 'Siswa / Ortu' };
-    const TABLES = ['siswa', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas', 'hafalan_agama'];
+    const TABLES = ['siswa', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas', 'hafalan_agama', 'kktp_mapel'];
     const PK = { siswa: ['id'], presensi: ['siswa_id', 'tanggal'], hafalan: ['siswa_id'], perilaku: ['id'], perkembangan: ['id'],
-                 agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel', 'semester'], presensi_mapel: ['siswa_id', 'tanggal', 'mapel'], agenda_mapel: ['id'], libur_akademik: ['kelas_id', 'tanggal'], rapor: ['siswa_id', 'semester'], rapor_kelas: ['kelas_id', 'semester'], hafalan_agama: ['siswa_id', 'mapel', 'semester', 'item'] };
+                 agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel', 'semester'], presensi_mapel: ['siswa_id', 'tanggal', 'mapel'], agenda_mapel: ['id'], libur_akademik: ['kelas_id', 'tanggal'], rapor: ['siswa_id', 'semester'], rapor_kelas: ['kelas_id', 'semester'], hafalan_agama: ['siswa_id', 'mapel', 'semester', 'item'], kktp_mapel: ['kelas_id', 'semester', 'kunci'] };
     const FETCH_ORDER = { siswa: ['id'], presensi: ['tanggal', 'siswa_id'], hafalan: ['siswa_id'], perilaku: ['id'], perkembangan: ['id'],
-                          agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel'], presensi_mapel: ['tanggal', 'siswa_id'], agenda_mapel: ['id'], libur_akademik: ['tanggal'], rapor: ['siswa_id'], rapor_kelas: ['kelas_id'], hafalan_agama: ['siswa_id', 'item'] };
+                          agenda: ['id'], nilai: ['siswa_id', 'semester'], perangkat: ['id'], saran: ['id'], asesmen_ln: ['siswa_id', 'periode'], cp_tp_tingkat: ['id'], penilaian: ['siswa_id', 'mapel'], presensi_mapel: ['tanggal', 'siswa_id'], agenda_mapel: ['id'], libur_akademik: ['tanggal'], rapor: ['siswa_id'], rapor_kelas: ['kelas_id'], hafalan_agama: ['siswa_id', 'item'], kktp_mapel: ['kunci'] };
     const DOMAIN_FUNCS = {
         siswa: ['openModalSiswa', 'editSiswa', 'saveSiswa', 'deleteSiswa', 'openModalImpor', 'prosesImpor'],
         presensi: ['setStatusPresensi', 'updateKetPresensi', 'setAllHadir', 'deletePresensiDate', 'openModalLibur', 'simpanLibur', 'hapusLibur'],
-        rapor: ['rpSet', 'rpSetKelas', 'rpSetEkskul'],
+        rapor: ['rpSet', 'rpSetKelas', 'rpSetEkskul', 'riSet', 'riSetEkskul'],
         hafalan: ['cycleHafalan'],
         perilaku: ['openModalPerilaku', 'savePerilaku', 'deletePerilaku'],
         perkembangan: ['openModalPerkembangan', 'savePerkembangan', 'deletePerkembangan'],
@@ -5244,7 +5615,7 @@ function pnPresetKelas(aspect, level) {
     let sb = null, me = null, schoolCfg = {}, kelasList = [], activeKelasId = null;
     let taList = [], taAktifId = null, semAktif = 'Ganjil', viewTaId = null, viewSem = 'Ganjil';
     const SEMESTERS = ['Ganjil', 'Genap'];
-    const SEM_TABLES = ['presensi', 'perilaku', 'perkembangan', 'agenda', 'saran', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas', 'hafalan_agama'];
+    const SEM_TABLES = ['presensi', 'perilaku', 'perkembangan', 'agenda', 'saran', 'cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel', 'libur_akademik', 'rapor', 'rapor_kelas', 'hafalan_agama', 'kktp_mapel'];
     const taNama = (id) => (taList.find((t) => t.id === id) || {}).nama || '';
     const periodeAktifDilihat = () => !viewTaId || (viewTaId === taAktifId && viewSem === semAktif);
     let snapshot = {}, syncTimer = null, syncing = false, pendingSync = false, dirty = false;
@@ -5267,7 +5638,7 @@ function pnPresetKelas(aspect, level) {
 
     function emptyDb() {
         return { config: buildConfig({}, ''), siswa: [], presensi: {}, hafalan: {}, perilaku: [], perkembangan: [],
-                 agenda: [], nilai: { Ganjil: {}, Genap: {} }, perangkat: [], saran: [], ln: {}, cptp: [], pn: {}, libur: {}, rapor: {}, raporKelas: {}, hafAgama: [] };
+                 agenda: [], nilai: { Ganjil: {}, Genap: {} }, perangkat: [], saran: [], ln: {}, cptp: [], pn: {}, libur: {}, rapor: {}, raporKelas: {}, kktpMapel: {}, hafAgama: [] };
     }
 
     /* ---------- tema & ukuran huruf ---------- */
@@ -5321,9 +5692,23 @@ function pnPresetKelas(aspect, level) {
     /* ---------- pemetaan baris database <-> objek aplikasi ---------- */
     const mapSiswa = (r) => ({ id: Number(r.id), nisn: r.nisn, nama: r.nama, jk: r.jk, tmptLahir: r.tmpt_lahir || '', tglLahir: r.tgl_lahir || '', ortu: r.ortu || '', agama: r.agama || '' });
     const mapPerilaku = (r) => ({ id: Number(r.id), tgl: r.tgl || '', siswaId: Number(r.siswa_id), kategori: r.kategori, aspek: r.aspek, kejadian: r.kejadian, tindakan: r.tindakan, mapelKey: r.mapel_key || null });
+    // Kolom level_karakter & karakter ditambahkan oleh update_v12_karakter.sql. perkKarakterAda: true = ada, false = belum ada, null = belum diketahui.
+    // Selama belum true, kedua kolom TIDAK dikirim ke server (agar simpan catatan tetap berhasil di database lama).
+    let perkKarakterAda = null;
+    async function cekKolomKarakter() {
+        if (perkKarakterAda !== null) return perkKarakterAda;
+        try {
+            const { error } = await sb.from('perkembangan').select('level_karakter,karakter').limit(1);
+            const kode = String((error && error.code) || ''), pesan = String((error && error.message) || '');
+            if (!error) perkKarakterAda = true;
+            else if (['42703', 'PGRST204'].includes(kode) || /level_karakter|karakter|schema cache|does not exist/i.test(pesan)) perkKarakterAda = false;
+        } catch (e) { /* jaringan: tetap belum diketahui, dicoba lagi pada pemuatan berikutnya */ }
+        return perkKarakterAda === true;
+    }
     const mapPerkembangan = (r) => ({ id: Number(r.id), tgl: r.tgl || '', siswaId: Number(r.siswa_id), semester: r.semester,
         levelLiterasi: r.level_literasi, literasi: r.literasi, levelNumerasi: r.level_numerasi, numerasi: r.numerasi,
-        levelPengetahuan: r.level_pengetahuan, pengetahuan: r.pengetahuan, tindakLanjut: r.tindak_lanjut });
+        levelPengetahuan: r.level_pengetahuan, pengetahuan: r.pengetahuan,
+        levelKarakter: r.level_karakter == null ? null : r.level_karakter, karakter: r.karakter == null ? null : r.karakter, tindakLanjut: r.tindak_lanjut });
     const mapSaran = (r) => ({ id: Number(r.id), tgl: r.tgl || '', siswaId: Number(r.siswa_id), namaOrtu: r.nama_ortu, kategori: r.kategori,
         pesan: r.pesan, tanggapan: r.tanggapan || '', tglTanggapan: r.tgl_tanggapan || '' });
 
@@ -5351,10 +5736,11 @@ function pnPresetKelas(aspect, level) {
             tgl: nz(p.tgl), kategori: p.kategori || '', aspek: p.aspek || '', kejadian: p.kejadian || '', tindakan: p.tindakan || '', mapel_key: gmKey(p) }))
             .map((r) => (r.mapel_key && !/^\[/.test(r.kejadian)) ? Object.assign(r, { kejadian: '[' + pnMapelNama(r.mapel_key) + '] ' + r.kejadian }) : r);   // label asal catatan terbaca wali kelas & orang tua
         if (isGMnow && !me.mapel) R.perilaku = [];
-        R.perkembangan = (d.perkembangan || []).filter((p) => ids.has(Number(p.siswaId))).map((p) => ({ id: Number(p.id), kelas_id: K, siswa_id: Number(p.siswaId),
+        R.perkembangan = (d.perkembangan || []).filter((p) => ids.has(Number(p.siswaId))).map((p) => Object.assign({ id: Number(p.id), kelas_id: K, siswa_id: Number(p.siswaId),
             tgl: nz(p.tgl), semester: p.semester || viewSem, level_literasi: p.levelLiterasi || 'Berkembang', literasi: p.literasi || '',
             level_numerasi: p.levelNumerasi || 'Berkembang', numerasi: p.numerasi || '', level_pengetahuan: p.levelPengetahuan || 'Berkembang',
-            pengetahuan: p.pengetahuan || '', tindak_lanjut: p.tindakLanjut || '' }));
+            pengetahuan: p.pengetahuan || '', tindak_lanjut: p.tindakLanjut || '' },
+            perkKarakterAda === true ? { level_karakter: p.levelKarakter == null ? null : p.levelKarakter, karakter: p.karakter == null ? null : p.karakter } : {}));
         R.agenda = (d.agenda || []).map((a) => ({ id: Number(a.id), kelas_id: K, semester: viewSem, tgl: nz(a.tgl), mapel: a.mapel || '', materi: a.materi || '',
             tujuan: a.tujuan || '', kegiatan: a.kegiatan || '', hasil: a.hasil || '', tindak_lanjut: a.tindakLanjut || '' }));
         R.nilai = [];
@@ -5394,6 +5780,7 @@ function pnPresetKelas(aspect, level) {
             R.rapor = Object.keys(d.rapor || {}).filter((sid) => ids.has(Number(sid)) && Object.keys(d.rapor[sid] || {}).length).map((sid) => ({ siswa_id: Number(sid), kelas_id: K, semester: viewSem, data: d.rapor[sid] }));
             if (Object.keys(d.raporKelas || {}).length) R.rapor_kelas = [{ kelas_id: K, semester: viewSem, data: d.raporKelas }];
         }
+        R.kktp_mapel = kmTersedia ? Object.keys(d.kktpMapel || {}).filter((k) => Array.isArray(d.kktpMapel[k]) && d.kktpMapel[k].length).map((k) => ({ kelas_id: K, semester: viewSem, kunci: k, data: d.kktpMapel[k] })) : [];
         R.cp_tp_tingkat = []; R.penilaian = [];
         if (pnTersedia) {
             R.cp_tp_tingkat = (d.cptp || []).map((c) => cptpToRow(c, K));
@@ -5418,7 +5805,7 @@ function pnPresetKelas(aspect, level) {
     /* ---------- memuat data ---------- */
     /* Tabel yang dibutuhkan tiap peran, dan tabel yang baru dimuat saat menu terkait dibuka (lazy) */
     const MAPEL_TABLES = ['presensi_mapel', 'agenda_mapel', 'hafalan_agama'];
-    const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat', 'rapor_kelas'].concat(['perilaku'], MAPEL_TABLES);
+    const GM_TABLES = ['siswa', 'cp_tp_tingkat', 'penilaian', 'libur_akademik', 'perangkat', 'rapor_kelas', 'kktp_mapel'].concat(['perilaku'], MAPEL_TABLES);
     const LAZY_STD = ['perilaku', 'perkembangan', 'agenda', 'perangkat', 'asesmen_ln', 'rapor', 'rapor_kelas'];
     const LAZY_GM = ['agenda_mapel', 'perilaku', 'perangkat', 'hafalan_agama', 'rapor_kelas'];
     const isGM = () => !!(me && me.role === 'guru_mapel');
@@ -5427,7 +5814,7 @@ function pnPresetKelas(aspect, level) {
     function tabLazy(tabId) {
         if (isGM()) return ({ agenda: ['agenda_mapel'], perilaku: ['perilaku'], perangkat: ['perangkat'], hafagama: ['hafalan_agama', 'rapor_kelas'], cetak: ['agenda_mapel', 'perilaku', 'rapor_kelas'] })[tabId] || [];
         return ({ perilaku: ['perilaku'], perkembangan: ['perkembangan'], lnum: ['asesmen_ln'], agenda: ['agenda'], perangkat: ['perangkat'], hafagama: ['rapor_kelas'],
-                  rapor: ['rapor', 'rapor_kelas'], cetak: LAZY_STD, 'rekapan-siswa': LAZY_STD })[tabId] || [];
+                  rapor: ['rapor', 'rapor_kelas'], raporisi: ['rapor', 'rapor_kelas'], cetak: LAZY_STD, 'rekapan-siswa': LAZY_STD })[tabId] || [];
     }
     let loadSeq = 0, lazyDone = new Set(); const lazyP = {};
 
@@ -5456,6 +5843,7 @@ function pnPresetKelas(aspect, level) {
             if (['cp_tp_tingkat', 'penilaian'].includes(table)) { pnTersedia = false; return []; }
             if (table === 'rapor_kelas' && isGM()) { console.warn('[Lentera] guru mapel tidak bisa membaca rapor_kelas (KKTP bawaan dipakai)', error); return []; }
             if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(table)) { rpTersedia = false; return []; }
+            if (table === 'kktp_mapel') { kmTersedia = false; return []; }   // SQL v13 belum dijalankan: KKTP per mapel nonaktif, fitur lain tetap jalan
             if (table === 'hafalan_agama') { haTersedia = false; return []; }
             throw error;
         };
@@ -5530,6 +5918,7 @@ function pnPresetKelas(aspect, level) {
                 renderAll();
                 if (tabId === 'cetak') renderCetak(window.currentDocTypeCetak || 'presensi');
                 if (tabId === 'rapor') rpRender();
+                if (tabId === 'raporisi') riRender();
                 if (tabId === 'hafagama') haRender();
                 hideDeniedButtons();
             }
@@ -5538,8 +5927,9 @@ function pnPresetKelas(aspect, level) {
     }
 
     async function loadKelasData(kelasId) {
+        await cekKolomKarakter();   // harus diketahui sebelum snapshot dibuat
         const kelasNama = (kelasList.find((k) => k.id === kelasId) || {}).nama || '';
-        lnTersedia = true; pnTersedia = true; agamaTersedia = true; rpTersedia = true; haTersedia = true;
+        lnTersedia = true; pnTersedia = true; agamaTersedia = true; rpTersedia = true; haTersedia = true; kmTersedia = true;
         const T0 = performance.now(); loadSeq++;
         const lazyNow = (typeof activeTab !== 'undefined') ? tabLazy(activeTab) : [];
         const skip = new Set(lazySet().filter((t) => !lazyNow.includes(t)));       // tabel yang menunggu menu dibuka
@@ -5573,6 +5963,7 @@ function pnPresetKelas(aspect, level) {
             libur: (() => { const o = {}; rows.libur_akademik.forEach((r) => { o[String(r.tanggal).slice(0, 10)] = r.ket || ''; }); return o; })(),
             rapor: (() => { const o = {}; rows.rapor.forEach((r) => { o[r.siswa_id] = r.data || {}; }); return o; })(),
             raporKelas: (rows.rapor_kelas[0] && rows.rapor_kelas[0].data) || {},
+            kktpMapel: (() => { const o = {}; (rows.kktp_mapel || []).forEach((r) => { if (r && r.kunci && Array.isArray(r.data)) o[r.kunci] = r.data; }); return o; })(),
             cptp: rows.cp_tp_tingkat.map(cptpFromRow),
             pn: (() => { const o = {}; rows.penilaian.forEach((r) => { ((o[r.mapel] = o[r.mapel] || {})[r.siswa_id]) = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; }); return o; })()
         };
@@ -5909,7 +6300,7 @@ function pnPresetKelas(aspect, level) {
     }
 
     /* ---------- Sinkronisasi: status, pengaman, perubahan yang ditolak tetap disimpan ---------- */
-    const TABEL_NAMA = { siswa: 'Data siswa', presensi: 'Presensi', hafalan: 'Hafalan', perilaku: 'Catatan perilaku', perkembangan: 'Catatan perkembangan', agenda: 'Jurnal agenda', nilai: 'Nilai (lama)', perangkat: 'Perangkat ajar', saran: 'Saran', asesmen_ln: 'Literasi & numerasi', cp_tp_tingkat: 'CP & TP', penilaian: 'Penilaian', presensi_mapel: 'Presensi mapel', agenda_mapel: 'Agenda mapel', libur_akademik: 'Libur akademik', rapor: 'Isian rapor', rapor_kelas: 'Pengaturan rapor', hafalan_agama: 'Catatan hafalan agama' };
+    const TABEL_NAMA = { siswa: 'Data siswa', presensi: 'Presensi', hafalan: 'Hafalan', perilaku: 'Catatan perilaku', perkembangan: 'Catatan perkembangan', agenda: 'Jurnal agenda', nilai: 'Nilai (lama)', perangkat: 'Perangkat ajar', saran: 'Saran', asesmen_ln: 'Literasi & numerasi', cp_tp_tingkat: 'CP & TP', penilaian: 'Penilaian', presensi_mapel: 'Presensi mapel', agenda_mapel: 'Agenda mapel', libur_akademik: 'Libur akademik', rapor: 'Isian rapor', rapor_kelas: 'Pengaturan rapor', hafalan_agama: 'Catatan hafalan agama', kktp_mapel: 'KKTP per mapel' };
     let syncRejected = {}, syncNetFail = false, syncAuthFail = false, syncAlertSig = '';
     const isNetErr = (e) => !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(String((e && e.message) || e || ''));
     function alasanError(e) {
@@ -5925,6 +6316,7 @@ function pnPresetKelas(aspect, level) {
         if (['cp_tp_tingkat', 'penilaian', 'presensi_mapel', 'agenda_mapel'].includes(t)) return pnTersedia;
         if (['libur_akademik', 'rapor', 'rapor_kelas'].includes(t)) return rpTersedia;
         if (t === 'hafalan_agama') return haTersedia;
+        if (t === 'kktp_mapel') return kmTersedia;
         if (t === 'asesmen_ln') return lnTersedia;
         return true;
     };
@@ -6051,6 +6443,7 @@ function pnPresetKelas(aspect, level) {
             case 'rapor': rs.forEach((r) => { o[r.siswa_id] = r.data || {}; }); db.rapor = o; break;
             case 'hafalan_agama': db.hafAgama = rs.filter((r) => me && r.mapel === me.mapel).map(mapHafAgama); break;
             case 'rapor_kelas': db.raporKelas = (rs[0] && rs[0].data) || {}; break;
+            case 'kktp_mapel': rs.forEach((r) => { if (r && r.kunci && Array.isArray(r.data)) o[r.kunci] = r.data; }); db.kktpMapel = o; break;
             case 'cp_tp_tingkat': db.cptp = rs.map(cptpFromRow); break;
             case 'penilaian': rs.forEach((r) => { ((o[r.mapel] = o[r.mapel] || {})[r.siswa_id]) = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; }); db.pn = o; break;
         }
@@ -6532,7 +6925,7 @@ function pnPresetKelas(aspect, level) {
             const kunciNilai = []; nilai.forEach((r) => Object.keys(r.data || {}).forEach((k) => { if (!kunciNilai.includes(k)) kunciNilai.push(k); }));
             const sNilai = nilai.map((r) => { const o = Object.assign(who(r), { Semester: r.semester }); kunciNilai.forEach((k) => { o[k.toUpperCase()] = (r.data || {})[k] === undefined ? '' : r.data[k]; }); return o; }).sort(urut);
             const sPeril = perilaku.map((r) => Object.assign(who(r), { Semester: r.semester, Tanggal: r.tgl || '', Kategori: r.kategori, Aspek: r.aspek, Kejadian: r.kejadian, Tindakan: r.tindakan })).sort(urut);
-            const sPerk = perkembangan.map((r) => Object.assign(who(r), { Semester: r.semester, Tanggal: r.tgl || '', 'Level Literasi': r.level_literasi, Literasi: r.literasi, 'Level Numerasi': r.level_numerasi, Numerasi: r.numerasi, 'Level Pengetahuan': r.level_pengetahuan, Pengetahuan: r.pengetahuan, 'Tindak Lanjut': r.tindak_lanjut })).sort(urut);
+            const sPerk = perkembangan.map((r) => Object.assign(who(r), { Semester: r.semester, Tanggal: r.tgl || '', 'Level Literasi': r.level_literasi, Literasi: r.literasi, 'Level Numerasi': r.level_numerasi, Numerasi: r.numerasi, 'Level Pengetahuan': r.level_pengetahuan, Pengetahuan: r.pengetahuan, 'Level Karakter': r.level_karakter || '', Karakter: r.karakter || '', 'Tindak Lanjut': r.tindak_lanjut })).sort(urut);
             const sAgenda = agenda.map((r) => ({ Kelas: kn[r.kelas_id], Semester: r.semester, Tanggal: r.tgl || '', Mapel: r.mapel, Materi: r.materi, Tujuan: r.tujuan, Kegiatan: r.kegiatan, Hasil: r.hasil, 'Tindak Lanjut': r.tindak_lanjut })).sort(urut);
             const sSaran = saran.map((r) => Object.assign(who(r), { Semester: r.semester, Tanggal: r.tgl || '', 'Nama Ortu': r.nama_ortu, Kategori: r.kategori, Pesan: r.pesan, Tanggapan: r.tanggapan })).sort(urut);
 
