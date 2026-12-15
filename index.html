@@ -100,6 +100,9 @@
     @page { size: A4 portrait; margin: 0; }          /* margin 0 = header/footer browser (judul, tanggal, URL) tidak tercetak */
     @page wide { size: A4 landscape; margin: 0; }
     body.print-wide { page: wide; }
+    @page rapor { size: 215mm 330mm; margin: 0; }     /* Rekap Rapor Semester: kertas F4, margin none */
+    body.print-rapor { page: rapor; }
+    body.print-rapor .rapor-page { padding-top: 8mm; } /* margin 0 -> beri jarak dari tepi atas kertas pada tiap rapor */
     #print-area { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: #fff !important; color: #000;
                   padding: 0 14mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html.dark #print-area, html.dark #print-area .bg-white { background-color: #fff !important; color: #000 !important; }
@@ -3887,6 +3890,9 @@ function renderPerilaku() {
             if (docType === 'lnum') bodyContent = lnCetakBody();
             printArea.dataset.doc = docType;
             printArea.dataset.rapor = bodyContent.indexOf('<!--RAW-->') === 0 ? '1' : '';
+            const raporSem = docType === 'nilai' && currentRole !== 'guru_mapel' && bodyContent.indexOf('<!--RAW-->') === 0;   // "Rekap Rapor Semester"
+            printArea.dataset.raporsem = raporSem ? '1' : '';
+            document.body.classList.toggle('print-rapor', raporSem);
             document.body.classList.toggle('print-wide', docType === 'presensi' || docType === 'leger' || docType === 'presensi-pertemuan' || docType === 'rekap-nilai' || docType === 'perkembangan');
             printArea.innerHTML = bodyContent.indexOf('<!--RAW-->') === 0 ? bodyContent : kopHeader + bodyContent + ttBlock;
         }
@@ -4275,15 +4281,58 @@ function cdSave(blob, name) {
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 /* Mengurai isi #print-area menjadi blok: teks, tabel, tanda tangan */
+/* Rasio lebar kolom tabel seperti yang tampil di layar (null bila tidak dapat dihitung). Dipakai agar Word/PDF Rekap Rapor Semester
+   sama bentuknya dengan tampilan, bukan diratakan otomatis oleh Word/PDF. */
+function cdColW(t) {
+    try {
+        const rows = Array.from(t.rows); if (!rows.length || !(t.getBoundingClientRect().width > 0)) return null;
+        const occ = [], w = [], span = []; let n = 0;
+        rows.forEach((tr, r) => {
+            occ[r] = occ[r] || []; let c = 0;
+            Array.from(tr.cells).forEach((td) => {
+                while (occ[r][c]) c++;
+                const cs = td.colSpan || 1, rs = td.rowSpan || 1, x = td.getBoundingClientRect().width;
+                for (let i = 0; i < rs; i++) { occ[r + i] = occ[r + i] || []; for (let j = 0; j < cs; j++) occ[r + i][c + j] = true; }
+                if (cs === 1) w[c] = Math.max(w[c] || 0, x); else span.push({ c: c, cs: cs, x: x });
+                c += cs; n = Math.max(n, c);
+            });
+        });
+        span.forEach((sp) => {   // kolom yang hanya pernah tercakup colspan: bagi sisa lebar sel
+            let known = 0; const unk = [];
+            for (let j = sp.c; j < sp.c + sp.cs; j++) { if (w[j]) known += w[j]; else unk.push(j); }
+            if (unk.length) { const each = Math.max(sp.x - known, 0) / unk.length; unk.forEach((j) => { w[j] = Math.max(each, 1); }); }
+        });
+        const ws = w.slice(0, n), tot = ws.reduce((a, b) => a + (b || 0), 0);
+        if (n < 1 || ws.some((x) => !x) || !(tot > 0)) return null;
+        return ws.map((x) => x / tot);
+    } catch (e) { return null; }
+}
+function cdPad(t) {   // jarak dalam sel (px) dari sel pertama tabel, sama seperti yang dicetak
+    try {
+        const c = t && t.querySelector('td,th'); if (!c) return null; const k = getComputedStyle(c), px = (v) => parseFloat(v) || 0;
+        return { t: px(k.paddingTop), r: px(k.paddingRight), b: px(k.paddingBottom), l: px(k.paddingLeft) };
+    } catch (e) { return null; }
+}
 function cdBlocks() {
     const src = document.getElementById('print-area');
     if (!src || !cdTxt(src.textContent)) return [];
+    const raporsem = src.dataset.raporsem === '1', live = Array.from(src.querySelectorAll('table'));
+    live.forEach((t, i) => t.setAttribute('data-cdi', i));     // penanda agar tabel salinan bisa diukur lewat tabel aslinya
     const root = src.cloneNode(true), out = [];
+    // Rekap Rapor Semester: ukur tabel pada lebar KERTAS (F4, isi 187 mm) supaya proporsi kolom, ukuran huruf, dan jarak sel sama dengan hasil cetak,
+    // bukan pada lebar layar yang lebih lebar (itu yang membuat kolom Capaian melebar).
+    let ukur = null;
+    if (raporsem) {
+        ukur = src.cloneNode(true); ukur.removeAttribute('id');
+        ukur.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;width:215mm;max-width:none;margin:0;padding:0 14mm;border:0;box-sizing:border-box;';
+        document.body.appendChild(ukur);
+    }
+    const ukurTabel = (el) => ukur ? ukur.querySelector('table[data-cdi="' + el.getAttribute('data-cdi') + '"]') : null;
     root.querySelectorAll('.no-print,img,select,script,style').forEach((e) => e.remove());
     const walk = (el) => Array.from(el.children).forEach((ch) => {
         const tag = ch.tagName, tx = cdTxt(ch.textContent);
         if (ch.classList.contains('pg-break')) { out.push({ t: 'break' }); return; }
-        if (tag === 'TABLE') { out.push({ t: 'table', el: ch, plain: /no-border/.test(ch.className) }); return; }
+        if (tag === 'TABLE') { out.push({ t: 'table', el: ch, plain: /no-border/.test(ch.className), colw: ukur ? cdColW(ukurTabel(ch)) : null, pad: ukur ? cdPad(ukurTabel(ch)) : null }); return; }
         if (ch.classList.contains('grid') && /grid-cols-[23]\b/.test(ch.className) && !ch.querySelector('table')) {
             out.push({ t: 'sign', cols: Array.from(ch.children).map((c) => Array.from(c.querySelectorAll('p')).map((p) => cdTxt(p.textContent))) }); return;
         }
@@ -4291,7 +4340,8 @@ function cdBlocks() {
         if (ch.querySelector('table,h1,h2,h3,h4,h5,h6,p')) walk(ch);
         else if (tx) out.push({ t: 'text', text: tx, bold: false, center: !!ch.closest('.text-center') });
     });
-    walk(root); return out;
+    try { walk(root); } finally { live.forEach((t) => t.removeAttribute('data-cdi')); if (ukur) ukur.remove(); }
+    return out;
 }
 function cdRows(tbl) {
     const rows = Array.from(tbl.rows), isHead = (r) => r.parentNode.tagName === 'THEAD' || Array.from(r.cells).every((c) => c.tagName === 'TH');
@@ -4304,22 +4354,29 @@ const cdMaxCols = (B) => Math.max(0, ...B.filter((b) => b.t === 'table').map((b)
 
 function cdWord(B) {
     const land = cdMaxCols(B) > 7, gap = '<p style="margin:0">&nbsp;</p>', rapor = !!(document.getElementById('print-area') || {}).dataset.rapor, ff = rapor ? "'Times New Roman',serif" : 'Arial,sans-serif';
+    const sem = !!(document.getElementById('print-area') || {}).dataset.raporsem, BRK = '\u0001BRK\u0001';   // sem = Rekap Rapor Semester: F4, margin none, lebar kolom seperti di layar
     let h = '';
     B.forEach((b) => {
         if (b.t === 'text') h += `<p style="margin:2pt 0;text-align:${b.center ? 'center' : 'left'};font-size:${b.bold ? 14 : 11}pt;${b.bold ? 'font-weight:bold;' : ''}">${cdEsc(b.text)}</p>`;
         else if (b.t === 'table') {
-            const r = cdRows(b.el), WD = [21, 3, 44, 16, 3, 13], cell = (c, i, n) => `<${c.head ? 'th' : 'td'} ${c.cs > 1 ? `colspan="${c.cs}"` : ''} ${c.rs > 1 ? `rowspan="${c.rs}"` : ''} style="${b.plain ? 'border:none;' : 'border:1px solid #000;'}padding:3pt;font-size:${land ? 9 : 11}pt;${b.plain && n === 6 ? 'width:' + WD[i] + '%;' : ''}${c.mh ? 'height:' + c.mh.toFixed(1) + 'mm;' : ''}${c.head ? 'background:#e5e7eb;' : ''}${c.bold ? 'font-weight:bold;' : ''}text-align:${c.center ? 'center' : 'left'};vertical-align:${c.mid ? 'middle' : 'top'}">${cdEsc(c.text)}</${c.head ? 'th' : 'td'}>`;
-            h += '<table style="border-collapse:collapse;width:100%;margin:6pt 0">' + r.head.concat(r.body).map((row) => '<tr>' + row.map((c, i) => cell(c, i, row.length)).join('') + '</tr>').join('') + '</table>';
+            const r = cdRows(b.el), WD = [21, 3, 44, 16, 3, 13], cw = b.colw, pad = b.pad ? [b.pad.t, b.pad.r, b.pad.b, b.pad.l].map((x) => (x * 0.75).toFixed(1) + 'pt').join(' ') : (sem && b.plain ? '1pt 3pt' : '3pt');
+            const w0 = (row, i) => { if (!cw) return ''; let s0 = 0, w = 0; for (let k = 0; k < i; k++) s0 += row[k].cs; for (let k = s0; k < s0 + row[i].cs; k++) w += cw[k] || 0; return w ? 'width:' + (w * 100).toFixed(2) + '%;' : ''; };
+            const cell = (c, i, n, ri, row) => `<${c.head ? 'th' : 'td'} ${c.cs > 1 ? `colspan="${c.cs}"` : ''} ${c.rs > 1 ? `rowspan="${c.rs}"` : ''} style="${b.plain ? 'border:none;' : 'border:1px solid #000;'}padding:${pad};font-size:${land ? 9 : 11}pt;${cw ? (ri === 0 ? w0(row, i) : '') : (b.plain && n === 6 ? 'width:' + WD[i] + '%;' : '')}${c.mh ? 'height:' + c.mh.toFixed(1) + 'mm;' : ''}${c.head ? 'background:#e5e7eb;' : ''}${c.bold ? 'font-weight:bold;' : ''}text-align:${c.center ? 'center' : 'left'};vertical-align:${c.mid ? 'middle' : 'top'}">${cdEsc(c.text)}</${c.head ? 'th' : 'td'}>`;
+            h += `<table style="border-collapse:collapse;width:100%;margin:6pt 0${cw ? ';table-layout:fixed' : ''}">` + (cw ? '<colgroup>' + cw.map((x) => `<col width="${(x * 100).toFixed(2)}%">`).join('') + '</colgroup>' : '') +
+                r.head.concat(r.body).map((row, ri) => '<tr>' + row.map((c, i) => cell(c, i, row.length, ri, row)).join('') + '</tr>').join('') + '</table>';
         } else if (b.t === 'break') {
-            h += '<br clear="all" style="page-break-before:always">';
+            h += BRK;
         } else {
             h += '<table style="width:100%;margin-top:24pt;border-collapse:collapse"><tr>' + b.cols.map((c) => '<td style="width:' + Math.floor(100 / b.cols.length) + '%;text-align:center;vertical-align:top;font-size:11pt">' +
                 c.map((x, i) => (i === 2 ? (rapor ? gap + gap + gap + gap : gap + gap + gap) : '') + `<p style="margin:0">${cdEsc(x)}</p>`).join('') + '</td>').join('') + '</tr></table>';
         }
     });
+    const brk = '<br clear="all" style="page-break-before:always">';
+    // Rekap Rapor Semester: tiap murid dibungkus sel ber-padding (jarak kiri/kanan 14 mm, atas 8 mm) karena margin halaman = none
+    h = sem ? h.split(BRK).map((seg) => '<table style="width:100%;border-collapse:collapse"><tr><td style="padding:8mm 14mm 0 14mm;vertical-align:top">' + seg + '</td></tr></table>').join(brk) : h.split(BRK).join(brk);
     const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Dokumen</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
-<style>@page WordSection1{size:${land ? '29.7cm 21cm' : '21cm 29.7cm'};margin:1.5cm;mso-page-orientation:${land ? 'landscape' : 'portrait'}} div.WordSection1{page:WordSection1} body{font-family:${ff}}</style></head><body><div class="WordSection1">${h}</div></body></html>`;
+<style>@page WordSection1{size:${sem ? '21.5cm 33cm' : land ? '29.7cm 21cm' : '21cm 29.7cm'};margin:${sem ? '0' : '1.5cm'};mso-page-orientation:${land ? 'landscape' : 'portrait'}} div.WordSection1{page:WordSection1} body{font-family:${ff}}</style></head><body><div class="WordSection1">${h}</div></body></html>`;
     cdSave(new Blob(['\ufeff', doc], { type: 'application/msword;charset=utf-8' }), cdName('doc'));
 }
 function cdExcel(B) {
@@ -4342,26 +4399,28 @@ async function cdPdf(B) {
         await cdLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
         await cdLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
     }
-    const doc = new window.jspdf.jsPDF({ orientation: cdMaxCols(B) > 7 ? 'l' : 'p', unit: 'mm', format: 'a4' });
-    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 12; let y = M + 4;
-    const land = cdMaxCols(B) > 7, rapor = !!(document.getElementById('print-area') || {}).dataset.rapor, FT = rapor ? 'times' : 'helvetica', FS = land ? 8 : 10, Wt = W - 2 * M;
-    const need = (n) => { if (y + n > H - M) { doc.addPage(); y = M + 4; } };
+    const sem = !!(document.getElementById('print-area') || {}).dataset.raporsem;   // Rekap Rapor Semester: F4, margin none, kolom seperti di layar
+    const doc = new window.jspdf.jsPDF({ orientation: cdMaxCols(B) > 7 ? 'l' : 'p', unit: 'mm', format: sem ? [215, 330] : 'a4' });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = sem ? 8 : 12, ML = sem ? 14 : 12, Y0 = sem ? 8 : M + 4; let y = Y0;
+    const land = cdMaxCols(B) > 7, rapor = !!(document.getElementById('print-area') || {}).dataset.rapor, FT = rapor ? 'times' : 'helvetica', FS = sem ? 11 : land ? 8 : 10, Wt = W - 2 * ML;   // rapor semester: 11 pt seperti cetak
+    if (sem) doc.setLineHeightFactor(1.3);
+    const need = (n) => { if (y + n > H - M) { doc.addPage(); y = Y0; } };
     B.forEach((b) => {
         if (b.t === 'text') {
             doc.setFont(FT, b.bold ? 'bold' : 'normal'); doc.setFontSize(b.bold ? 13 : 10.5);
-            doc.splitTextToSize(cdLatin(b.text), W - 2 * M).forEach((l) => { need(6); doc.text(l, b.center ? W / 2 : M, y, { align: b.center ? 'center' : 'left' }); y += b.bold ? 6 : 5; });
+            doc.splitTextToSize(cdLatin(b.text), W - 2 * ML).forEach((l) => { need(6); doc.text(l, b.center ? W / 2 : ML, y, { align: b.center ? 'center' : 'left' }); y += b.bold ? 6 : 5; });
         } else if (b.t === 'table') {
             const r = cdRows(b.el), mk = (c) => ({ content: cdLatin(c.text), colSpan: c.cs, rowSpan: c.rs, styles: Object.assign({ halign: c.center ? 'center' : 'left', fontStyle: c.bold ? 'bold' : 'normal', valign: c.mid ? 'middle' : 'top' }, c.mh ? { minCellHeight: c.mh } : {}) });
             const six = b.plain && r.body[0] && r.body[0].length === 6, wd = [0.21, 0.03, 0.44, 0.16, 0.03, 0.13];
-            doc.autoTable({ head: r.head.map((row) => row.map(mk)), body: r.body.map((row) => row.map(mk)), startY: y + 2, margin: { left: M, right: M }, theme: b.plain ? 'plain' : 'grid',
-                styles: { font: FT, fontSize: FS, cellPadding: b.plain ? 0.8 : 1.6, lineColor: [0, 0, 0], lineWidth: b.plain ? 0 : 0.1, textColor: 20, overflow: 'linebreak', valign: 'top' },
-                columnStyles: six ? { 0: { cellWidth: Wt * wd[0] }, 1: { cellWidth: Wt * wd[1] }, 2: { cellWidth: Wt * wd[2] }, 3: { cellWidth: Wt * wd[3] }, 4: { cellWidth: Wt * wd[4] }, 5: { cellWidth: Wt * wd[5] } } : {}, headStyles: { fillColor: [229, 231, 235], textColor: 20 } });
+            doc.autoTable({ head: r.head.map((row) => row.map(mk)), body: r.body.map((row) => row.map(mk)), startY: y + 2, margin: { left: ML, right: ML, top: Y0, bottom: M }, theme: b.plain ? 'plain' : 'grid',
+                styles: { font: FT, fontSize: FS, cellPadding: b.pad ? { top: b.pad.t * 0.2646, right: b.pad.r * 0.2646, bottom: b.pad.b * 0.2646, left: b.pad.l * 0.2646 } : b.plain ? (sem ? 0.4 : 0.8) : 1.6, lineColor: [0, 0, 0], lineWidth: b.plain ? 0 : 0.1, textColor: 20, overflow: 'linebreak', valign: 'top' },
+                columnStyles: b.colw ? Object.fromEntries(b.colw.map((x, i) => [i, { cellWidth: Wt * x }])) : six ? { 0: { cellWidth: Wt * wd[0] }, 1: { cellWidth: Wt * wd[1] }, 2: { cellWidth: Wt * wd[2] }, 3: { cellWidth: Wt * wd[3] }, 4: { cellWidth: Wt * wd[4] }, 5: { cellWidth: Wt * wd[5] } } : {}, headStyles: { fillColor: [229, 231, 235], textColor: 20 } });
             y = doc.lastAutoTable.finalY + 4;
         } else if (b.t === 'break') {
-            doc.addPage(); y = M + 4;
+            doc.addPage(); y = Y0;
         } else {
-            need(45); y += 8; const cw = (W - 2 * M) / b.cols.length; let ymax = y;
-            b.cols.forEach((c, i) => { let yy = y; c.forEach((x, j) => { if (j === 2) yy += rapor ? 21 : 16; doc.setFont(FT, j === 2 ? 'bold' : 'normal'); doc.setFontSize(10.5); doc.text(cdLatin(x), M + cw * i + cw / 2, yy, { align: 'center' }); yy += 5; }); ymax = Math.max(ymax, yy); });
+            need(45); y += 8; const cw = (W - 2 * ML) / b.cols.length; let ymax = y;
+            b.cols.forEach((c, i) => { let yy = y; c.forEach((x, j) => { if (j === 2) yy += rapor ? 21 : 16; doc.setFont(FT, j === 2 ? 'bold' : 'normal'); doc.setFontSize(10.5); doc.text(cdLatin(x), ML + cw * i + cw / 2, yy, { align: 'center' }); yy += 5; }); ymax = Math.max(ymax, yy); });
             y = ymax;
         }
     });
