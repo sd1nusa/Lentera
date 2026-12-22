@@ -551,6 +551,10 @@
                         </div>
                     </div>
 
+                    <div id="portal-kehadiran-semester" class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm space-y-3"></div>
+                    <div id="portal-leger" class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm space-y-3"></div>
+                    <div id="portal-hafagama" class="hidden bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm space-y-3"></div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                         <div class="bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/70 shadow-sm space-y-3">
                             <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center space-x-2">
@@ -920,6 +924,10 @@
                         <button onclick="renderCetak('hafalan')" class="p-3 bg-white border hover:border-indigo-500 rounded-xl text-center transition shadow-sm font-medium text-xs text-slate-700">
                             <i class="fa-solid fa-calculator text-lg text-amber-500 block mb-1"></i>
                             <span>Hafalan</span>
+                        </button>
+                        <button onclick="haSemua=null;renderCetak('hafalan-agama')" class="p-3 bg-white border hover:border-indigo-500 rounded-xl text-center transition shadow-sm font-medium text-xs text-slate-700">
+                            <i class="fa-solid fa-book-quran text-lg text-emerald-600 block mb-1"></i>
+                            <span>Hafalan Agama</span>
                         </button>
                         <button onclick="renderCetak('perilaku')" class="p-3 bg-white border hover:border-indigo-500 rounded-xl text-center transition shadow-sm font-medium text-xs text-slate-700">
                             <i class="fa-solid fa-book-bookmark text-lg text-rose-500 block mb-1"></i>
@@ -2314,6 +2322,7 @@
             document.getElementById('portal-siswa-nama').innerText = s.nama;
             document.getElementById('portal-siswa-nisn-badge').innerText = 'NISN: ' + s.nisn;
             document.getElementById('portal-siswa-sub').innerText = `Orang Tua / Wali: ${s.ortu} | Kelas: ${db.config.kelas}`;
+            renderPortalSemester(s);
 
             let totalDates = 0, hadirCount = 0;
             const tbodyPresensi = document.getElementById('tbody-rekap-presensi-siswa');
@@ -3800,6 +3809,8 @@ function renderPerilaku() {
                         <tbody>${rows}</tbody>
                     </table>
                 `;
+            } else if (docType === 'hafalan-agama') {
+                bodyContent = haCetakIsi();
             } else if (docType === 'agenda') {
                 const monthVal = document.getElementById('cetak-agenda-month-picker') ? document.getElementById('cetak-agenda-month-picker').value : '';
                 let listAgenda = db.agenda || [];
@@ -4268,7 +4279,7 @@ function pnCetakHtml() {
 
 <script>
 /* ===== UNDUH DOKUMEN CETAK: Word, Excel, PDF ===== */
-const CETAK_NAMA = { presensi: 'Presensi-Bulanan', 'presensi-pertemuan': 'Presensi-Per-Pertemuan', 'nilai-harian': 'Nilai-Harian', 'rekap-nilai': 'Rekapan-Nilai-CP-TP', 'presensi-semester': 'Presensi-Semester', hafalan: 'Hafalan', perilaku: 'Jurnal-Sikap', perkembangan: 'Catatan-Perkembangan', lnum: 'Literasi-Numerasi', nilai: 'Rekap-Nilai-Akhir', agenda: 'Agenda-KBM', saran: 'Rekap-Saran', siswa: 'Data-Siswa' };
+const CETAK_NAMA = { 'hafalan-agama': 'Catatan-Hafalan-Agama', presensi: 'Presensi-Bulanan', 'presensi-pertemuan': 'Presensi-Per-Pertemuan', 'nilai-harian': 'Nilai-Harian', 'rekap-nilai': 'Rekapan-Nilai-CP-TP', 'presensi-semester': 'Presensi-Semester', hafalan: 'Hafalan', perilaku: 'Jurnal-Sikap', perkembangan: 'Catatan-Perkembangan', lnum: 'Literasi-Numerasi', nilai: 'Rekap-Nilai-Akhir', agenda: 'Agenda-KBM', saran: 'Rekap-Saran', siswa: 'Data-Siswa' };
 const cdTxt = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const cdLatin = (s) => cdTxt(s).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xFF]/g, '');
 const cdEsc = (s) => cdTxt(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -5118,13 +5129,18 @@ async function unduhCadangan(opsi) {
 /* ---------- Pulihkan dari cadangan ----------
    Hanya MENAMBAH baris yang hilang (mode "hilang") atau juga MENIMPA baris yang berbeda (mode "timpa"); tidak pernah menghapus.
    Data dipasang ke layar lewat terapkanTabel() lalu dikirim oleh mesin sinkronisasi biasa (RLS, anti-bentrok, dan laporan kegagalan tetap berlaku). */
-const PULIH_TABEL = ['siswa', 'cp_tp_tingkat', 'penilaian', 'rapor', 'rapor_kelas', 'kktp_mapel', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'libur_akademik'];
+const PULIH_TABEL = ['siswa', 'cp_tp_tingkat', 'penilaian', 'rapor', 'rapor_kelas', 'kktp_mapel', 'presensi', 'hafalan', 'perilaku', 'perkembangan', 'agenda', 'nilai', 'perangkat', 'saran', 'asesmen_ln', 'libur_akademik', 'presensi_mapel', 'agenda_mapel', 'hafalan_agama'];
 function cadangSemuaTombol() {
     if (!me || currentRole !== 'admin') return '';
     return '<button onclick="unduhCadanganSemua()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-boxes-stacked"></i> Cadangkan Semua Kelas</button>';
 }
+/* Guru mapel: hanya memulihkan data mapelnya sendiri. Wali kelas/admin tidak memulihkan tiga tabel mapel (tidak dimuat di akun mereka). */
+const PULIH_GM = { penilaian: (r) => r.mapel === me.mapel, cp_tp_tingkat: (r) => r.mapel === me.mapel, perilaku: (r) => r.mapel_key === me.mapel,
+                   presensi_mapel: (r) => r.mapel === me.mapel, agenda_mapel: (r) => r.mapel_key === me.mapel, hafalan_agama: (r) => r.mapel === me.mapel };
+const pulihGm = () => !!me && !me.realRole && currentRole === 'guru_mapel' && !!me.mapel;
+const pulihBolehTulis = () => pulihGm() ? (periodeAktifDilihat() && me.realRole !== 'kepsek') : roleCanWrite('siswa');
 function pulihTombol() {
-    if (!me || !(currentRole === 'admin' || currentRole === 'guru_kelas') || !roleCanWrite('siswa')) return '';
+    if (!me || !(currentRole === 'admin' || currentRole === 'guru_kelas' || pulihGm()) || !pulihBolehTulis()) return '';
     return '<button onclick="pulihMulai()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i> Pulihkan dari Cadangan</button>';
 }
 function pulihSS(o) {   // JSON dengan urutan kunci tetap, untuk membandingkan isi baris
@@ -5136,7 +5152,10 @@ function pulihRencana(tabel) {
     const cur = toRows(db), out = [], sidAda = new Set((cur.siswa || []).map((r) => Number(r.id)));
     ((tabel.siswa) || []).forEach((r) => { if (r && r.id !== undefined && r.id !== null) sidAda.add(Number(r.id)); });   // siswa dari cadangan dipulihkan lebih dulu
     PULIH_TABEL.forEach((t) => {
-        const b = Array.isArray(tabel[t]) ? tabel[t] : []; if (!b.length) return;
+        if (pulihGm() ? !PULIH_GM[t] : ['presensi_mapel', 'agenda_mapel', 'hafalan_agama'].includes(t)) return;   // di luar wewenang peran ini
+        let b = Array.isArray(tabel[t]) ? tabel[t] : [];
+        if (pulihGm()) b = b.filter((r) => r && PULIH_GM[t](r));               // hanya baris mapel milik guru ini
+        if (!b.length) return;
         const x = { t: t, nama: (typeof TABEL_NAMA !== 'undefined' && TABEL_NAMA[t]) || t, total: b.length, baru: 0, beda: 0, sama: 0, tak: 0, rows: [], bedaKeys: new Set(), cur: cur[t] || [] };
         if (!tabelBolehSinkron(t)) { x.lewati = 'fitur ini belum aktif di database'; out.push(x); return; }
         const curMap = {}; x.cur.forEach((r) => { curMap[keyOf(t, r)] = r; });
@@ -5151,9 +5170,9 @@ function pulihRencana(tabel) {
     return out;
 }
 function pulihMulai() {
-    if (!me || !(currentRole === 'admin' || currentRole === 'guru_kelas')) return alert('Pemulihan hanya untuk admin dan wali kelas.');
+    if (!me || !(currentRole === 'admin' || currentRole === 'guru_kelas' || pulihGm())) return alert('Pemulihan hanya untuk admin, wali kelas, dan guru mapel (akun asli, bukan "lihat sebagai").');
     if (!activeKelasId) return alert('Belum ada kelas aktif.');
-    if (!roleCanWrite('siswa')) return alert('Periode ini hanya bisa dibaca (arsip), sehingga tidak bisa dipulihkan.');
+    if (!pulihBolehTulis()) return alert('Periode ini hanya bisa dibaca (arsip), sehingga tidak bisa dipulihkan.');
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; try { await pulihBaca(await f.text()); } catch (e) { alert('Berkas tidak bisa diproses: ' + ((e && e.message) || e)); } };
     inp.click();
@@ -5195,7 +5214,7 @@ async function pulihTerapkan() {
     const timpaCp = !!(document.getElementById('pulih-cp') || {}).checked;
     mdClose('modal-pulih');
     if (!activeKelasId || activeKelasId !== P.kelasId || viewSem !== P.semester) return alert('Kelas atau semester yang dibuka berubah. Ulangi pemulihan.');
-    if (!roleCanWrite('siswa')) return alert('Akun atau periode ini tidak boleh mengubah data.');
+    if (!pulihBolehTulis()) return alert('Akun atau periode ini tidak boleh mengubah data.');
     if (countPending() > 0) return alert('Ada perubahan yang belum terkirim. Sinkronkan dulu, lalu ulangi pemulihan.');
     try {
         if (mode === 'timpa') await unduhCadangan({ senyap: true, prefix: 'Sebelum-Pemulihan' });   // jaring pengaman sebelum menimpa
@@ -6055,7 +6074,10 @@ function pnPresetKelas(aspect, level) {
     async function loadKelasList() {
         let q = sb.from('kelas').select('*').order('nama');
         if (viewTaId) q = q.eq('ta_id', viewTaId);
-        if (me.role === 'guru_kelas') {
+        const taLama = !!viewTaId && viewTaId !== taAktifId;   // tahun ajaran lama: semua kelas pada tahun itu (hanya dibaca)
+        if (taLama) {
+            /* tanpa batasan kelas */
+        } else if (me.role === 'guru_kelas') {
             q = q.eq('id', me.kelas_id || '00000000-0000-0000-0000-000000000000');
         } else if (me.role === 'guru_mapel') {
             const { data: ak } = await sb.from('guru_akses').select('kelas_id').eq('profile_id', me.id);
@@ -6166,13 +6188,97 @@ function pnPresetKelas(aspect, level) {
         }
         portalCred = { nisn: nisn };
         setSS('LENTERA_SISWA', JSON.stringify(portalCred));
+        portalHadir = null; portalNilaiData = null; portalNilaiPesan = '';
         buildPortalDb(data);
         currentRole = 'siswa'; me = null;
         currentSiswaSessionId = data.siswa.id; selectedSiswaRekapId = data.siswa.id;
         showMainApp();
+        portalMuatKehadiran();                                   // rekap kehadiran semester (tanpa kode tambahan)
+        const tglSimpan = getSS(PORTAL_TGL_KEY); if (tglSimpan) portalBukaNilai(tglSimpan, true);   // buka nilai otomatis bila sudah diverifikasi di sesi ini
         return true;
     }
 
+    /* ---------- Menu orang tua: rekap kehadiran semester + leger nilai (TANPA peringkat) ----------
+       Kehadiran: portal_kehadiran(); Nilai: portal_nilai() yang baru terbuka bila tanggal lahir anak cocok (diperiksa di server).
+       Perhitungan memakai fungsi rapor yang sama (pnFinal, pnCpVal, pnPred, rpMapelList) sehingga angkanya = rapor. */
+    let portalHadir = null, portalNilaiData = null, portalNilaiPesan = '';
+    const PORTAL_TGL_KEY = 'LENTERA_SISWA_TGL';
+    function portalAbsenHitung(d) {   // aturan sama dengan presensiSemesterRekap + rpAbsen: libur akademik tidak dihitung, angka manual wali kelas didahulukan
+        const libur = new Set((d.libur || []).map((x) => String(x.tanggal).slice(0, 10)));
+        let h = 0, s = 0, i = 0, a = 0;
+        (d.presensi || []).forEach((p) => {
+            if (libur.has(String(p.tanggal).slice(0, 10))) return;
+            const st = p.status || 'H'; if (st === 'H') h++; else if (st === 'S') s++; else if (st === 'I') i++; else if (st === 'A') a++;
+        });
+        const rp = d.rapor || {}, man = {};
+        const pakai = (k, f, v) => { const x = rp[k]; if (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x))) { man[f] = true; return Math.max(0, Math.round(Number(x))); } return v; };
+        return { h: h, s: pakai('abS', 's', s), i: pakai('abI', 'i', i), a: pakai('abA', 'a', a), manual: man, total: h + s + i + a };
+    }
+    async function portalMuatKehadiran() {
+        if (!sb || !portalCred || currentSiswaSessionId == null) return;
+        try {
+            const { data, error } = await sb.rpc('portal_kehadiran', { p_siswa_id: currentSiswaSessionId, p_nisn: portalCred.nisn, p_semester: (db.config && db.config.semester) || 'Ganjil' });
+            if (error || !data) portalHadir = { gagal: true, belumAktif: !!(error && /portal_kehadiran|function|schema cache|could not find|does not exist/i.test(String(error.message || ''))) };
+            else portalHadir = data;
+        } catch (e) { portalHadir = { gagal: true }; }
+        if (currentRole === 'siswa') renderPortalSiswa();
+    }
+    function portalTerapkanNilai(d) {   // sama dengan terapkanTabel(), tetapi tanpa 'me' (orang tua tidak login)
+        if (!d || !db || !db.siswa || !db.siswa.length) return;
+        const sid = db.siswa[0].id, o = {};
+        (d.penilaian || []).forEach((r) => { (o[r.mapel] = o[r.mapel] || {})[sid] = { tp: (r.data && r.data.tp) || {}, uhcp: (r.data && r.data.uhcp) || {}, uas: r.data ? r.data.uas : null }; });
+        db.pn = o; db.cptp = (d.cptp || []).map(cptpFromRow); db.raporKelas = d.rapor_kelas || {};
+        const km = {}; (d.kktp_mapel || []).forEach((r) => { if (r && r.kunci && Array.isArray(r.data)) km[r.kunci] = r.data; }); db.kktpMapel = km;
+    }
+    async function portalBukaNilai(tglSimpan, senyap) {
+        const el = document.getElementById('portal-tgl'), tgl = (typeof tglSimpan === 'string' && tglSimpan) || (el && el.value) || '';
+        if (!tgl) { portalNilaiPesan = 'Isi tanggal lahir ananda terlebih dahulu.'; return renderPortalSiswa(); }
+        if (!sb || !portalCred || currentSiswaSessionId == null) return;
+        const tk = rpTingkat((db.config || {}).kelas);
+        try {
+            const { data, error } = await sb.rpc('portal_nilai', { p_siswa_id: currentSiswaSessionId, p_nisn: portalCred.nisn, p_tgl: tgl, p_semester: (db.config && db.config.semester) || 'Ganjil', p_grup: tk ? 'T' + tk : '' });
+            if (error) portalNilaiPesan = /portal_nilai|function|schema cache|could not find|does not exist/i.test(String(error.message || '')) ? 'Fitur nilai belum diaktifkan oleh sekolah.' : 'Nilai belum dapat dimuat. Periksa koneksi internet lalu coba lagi.';
+            else if (!data) portalNilaiPesan = 'Data ananda tidak ditemukan.';
+            else if (data.error === 'tgl_lahir_tidak_cocok') { portalNilaiPesan = 'Tanggal lahir tidak cocok. Periksa kembali.'; delSS(PORTAL_TGL_KEY); }
+            else if (data.error === 'tgl_lahir_belum_terdata') { portalNilaiPesan = 'Tanggal lahir ananda belum tercatat di sekolah. Silakan hubungi wali kelas.'; delSS(PORTAL_TGL_KEY); }
+            else if (data.error === 'terlalu_banyak_percobaan') { portalNilaiPesan = 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.'; delSS(PORTAL_TGL_KEY); }
+            else { portalNilaiData = data; portalNilaiPesan = ''; setSS(PORTAL_TGL_KEY, tgl); portalTerapkanNilai(data); }
+        } catch (e) { portalNilaiPesan = 'Nilai belum dapat dimuat. Periksa koneksi internet lalu coba lagi.'; }
+        if (currentRole === 'siswa') renderPortalSiswa();
+    }
+    function legerSiswaHtml(s) {   // leger SATU siswa: hanya nilai ananda; tanpa peringkat, tanpa jumlah/rata-rata kelas
+        const rk = db.raporKelas || {}, th = 'p-2 border border-slate-200 bg-slate-100 text-slate-700 text-center', td = 'p-2 border border-slate-100';
+        let no = 0, jum = 0, n = 0, rows = '';
+        rpMapelList().forEach((x) => {
+            no++; const m = rpKey(x[0], s), r = m ? pnRec(m, s.id) : null, cps = m ? pnCps(m) : [];
+            const cv = cps.map((cp) => pnCpVal(r, cp)), rc = pnAvg(cv), uas = r ? pnNum(r.uas) : null, f = m ? pnFinal(m, s.id) : null;
+            if (f !== null) { jum += Math.round(f); n++; }
+            const nama = x[0] === 'seni' ? `${x[1]}<span class="block text-[10px] text-slate-500">${pnEsc(rk.seni || 'Seni Rupa')}</span>` : x[1];
+            const rinci = cv.some((v) => v !== null) ? cv.map((v, i) => v === null ? '' : `<span class="inline-block mr-2" title="${pnEsc(cps[i].cp)}">CP ${i + 1}: <b>${pnF(v)}</b></span>`).join('') : '–';
+            rows += `<tr><td class="${td} text-center">${no}</td><td class="${td} font-semibold text-slate-800">${nama}</td><td class="${td}">${rinci}</td><td class="${td} text-center">${pnF(rc)}</td><td class="${td} text-center">${pnF(uas)}</td><td class="${td} text-center font-extrabold text-indigo-800 bg-indigo-50">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f, m)[1]}</td></tr>`;
+        });
+        const rata = n ? `<p class="text-xs text-slate-600 mt-2">Rata-rata nilai akhir ananda: <b>${(jum / n).toFixed(1).replace('.', ',')}</b> (dari ${n} mata pelajaran yang sudah bernilai)</p>` : '';
+        return `<div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead><tr><th class="${th}">No</th><th class="${th} text-left">Mata Pelajaran</th><th class="${th} text-left">Rincian Nilai CP</th><th class="${th}">Rerata CP</th><th class="${th}">UAS</th><th class="${th}">Nilai Akhir</th><th class="${th}">Predikat</th></tr></thead><tbody>${rows}</tbody></table></div>${rata}
+            <p class="text-[10px] text-slate-400">Leger ini hanya memuat nilai ananda dan tidak memuat peringkat.</p>`;
+    }
+    function renderPortalSemester(s) {
+        const hEl = document.getElementById('portal-kehadiran-semester'), lEl = document.getElementById('portal-leger'); if (!hEl || !lEl || !s) return;
+        const c = db.config || {}, ortu = currentRole === 'siswa', judulSem = `Semester ${pnEsc(c.semester || '')}${c.ta ? ' · ' + pnEsc(c.ta) : ''}`;
+        // ---- rekap kehadiran satu semester
+        let ab = null, pesan = '';
+        if (ortu) { if (portalHadir && !portalHadir.gagal) ab = portalAbsenHitung(portalHadir); else pesan = !portalHadir ? 'Memuat rekap kehadiran…' : portalHadir.belumAktif ? 'Rekap kehadiran semester belum diaktifkan oleh sekolah.' : 'Rekap kehadiran belum dapat dimuat. Coba muat ulang halaman.'; }
+        else { const a = rpAbsen(s.id); ab = { h: a.h, s: a.s, i: a.i, a: a.a, manual: a.manual || {}, total: a.total }; }
+        const tile = (f, label, w) => `<div class="rounded-2xl bg-${w}-50 border border-${w}-200 p-3 text-center"><p class="text-[10px] font-bold text-${w}-700 uppercase">${label}</p><p class="text-2xl font-extrabold text-${w}-800">${ab[f]}<span class="text-xs font-semibold"> hari</span></p>${ab.manual && ab.manual[f] ? '<p class="text-[10px] text-slate-500">disesuaikan wali kelas</p>' : ''}</div>`;
+        hEl.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center space-x-2"><i class="fa-solid fa-calendar-check text-indigo-600"></i><span>Rekap Kehadiran Semester</span></h3><p class="text-[11px] text-slate-500 -mt-1">${judulSem}</p>` +
+            (ab ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">${tile('h', 'Hadir', 'emerald')}${tile('s', 'Sakit', 'amber')}${tile('i', 'Izin', 'indigo')}${tile('a', 'Tanpa Keterangan', 'rose')}</div><p class="text-[10px] text-slate-400">Angka sakit, izin, dan tanpa keterangan sama dengan yang tercantum pada rapor.</p>` : `<p class="text-xs text-slate-500">${pesan}</p>`);
+        // ---- leger nilai
+        const judul = '<h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center space-x-2"><i class="fa-solid fa-table-list text-indigo-600"></i><span>Leger Nilai Semester</span></h3>';
+        if (ortu && !portalNilaiData) {
+            lEl.innerHTML = judul + `<p class="text-xs text-slate-500">Untuk menjaga kerahasiaan nilai, masukkan <b>tanggal lahir ananda</b> untuk membuka leger.</p>
+                <div class="flex flex-wrap items-center gap-2"><input type="date" id="portal-tgl" max="${new Date().toISOString().slice(0, 10)}" onkeydown="if(event.key==='Enter')portalBukaNilai()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm"><button onclick="portalBukaNilai()" class="bg-indigo-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Tampilkan Nilai</button></div>
+                <p id="portal-nilai-pesan" class="text-xs ${portalNilaiPesan ? 'text-rose-600 font-semibold' : 'text-slate-400'}">${pnEsc(portalNilaiPesan)}</p>`;
+        } else lEl.innerHTML = judul + `<p class="text-[11px] text-slate-500 -mt-1">${judulSem}</p>` + legerSiswaHtml(s);
+    }
     function buildPortalDb(d) {
         viewTaId = null;
         const s = mapSiswa({ id: d.siswa.id, nisn: d.siswa.nisn, nama: d.siswa.nama, jk: d.siswa.jk, tmpt_lahir: d.siswa.tmptLahir, tgl_lahir: d.siswa.tglLahir, ortu: d.siswa.ortu });
@@ -6187,6 +6293,7 @@ function pnPresetKelas(aspect, level) {
         db = { config: cfg, siswa: [s], presensi: pres, hafalan: haf, perilaku: (d.perilaku || []).map(mapPerilaku),
                perkembangan: (d.perkembangan || []).map(mapPerkembangan), agenda: [], nilai: { Ganjil: {}, Genap: {} },
                perangkat: [], saran: (d.saran || []).map(mapSaran) };
+        if (portalNilaiData) portalTerapkanNilai(portalNilaiData);   // portal_login dipanggil ulang (mis. setelah kirim saran): pasang kembali nilai yang sudah dibuka
     }
 
     async function handleLogout() {
@@ -6198,7 +6305,7 @@ function pnPresetKelas(aspect, level) {
         }
         syncRejected = {}; syncKonflik = {}; syncNetFail = false; syncAuthFail = false; dirty = false;
         try { if (sb) await sb.auth.signOut(); } catch (e) {}
-        delSS('LENTERA_SISWA'); delSS('LENTERA_KELAS');
+        delSS('LENTERA_SISWA'); delSS('LENTERA_KELAS'); delSS('LENTERA_SISWA_TGL'); portalHadir = null; portalNilaiData = null;
         me = null; portalCred = null; activeKelasId = null; db = emptyDb(); snapshot = {}; viewTaId = null; viewSem = 'Ganjil'; delSS('LENTERA_PERIODE');
         showLoginScreen(); switchLoginRole('guru'); notice('');
     }
@@ -6245,7 +6352,7 @@ function pnPresetKelas(aspect, level) {
             const m = b.getAttribute('onclick').match(/renderCetak\('([^']+)'\)/);
             if (m && m[1] === 'presensi') { const sp = b.querySelector('span'); if (sp && !sp.dataset.asli) sp.dataset.asli = sp.textContent; if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Presensi per Pertemuan' : sp.dataset.asli; }
             if (m && m[1] === 'nilai') { const sp = b.querySelector('span'); if (sp) sp.textContent = currentRole === 'guru_mapel' ? 'Rekap Nilai Akhir & Deskripsi' : 'Rekap Rapor Semester'; }
-            if (m) b.classList.toggle('hidden', currentRole === 'guru_mapel' && !['presensi', 'presensi-semester', 'perilaku', 'nilai', 'rekap-nilai', 'agenda', 'nilai-harian'].includes(m[1]));
+            if (m) b.classList.toggle('hidden', currentRole === 'guru_mapel' && !(viewTaId && viewTaId !== taAktifId) && !['presensi', 'presensi-semester', 'perilaku', 'nilai', 'rekap-nilai', 'agenda', 'nilai-harian'].includes(m[1]));
         });
         const navHa = document.getElementById('nav-hafagama');   // hanya untuk guru mapel Pendidikan Agama
         if (navHa) navHa.classList.toggle('hidden', !(currentRole === 'guru_mapel' && me && String(me.mapel || '').indexOf('pabp_') === 0));
@@ -6785,7 +6892,7 @@ function pnPresetKelas(aspect, level) {
     function populatePeriodeSelect() {
         const sel = $('select-periode'); if (!sel) return;
         if (!me) { sel.classList.add('hidden'); return; }
-        const tas = ['admin', 'kepsek'].includes(me.role) ? taList : taList.filter((t) => t.id === taAktifId);
+        const tas = taList;   // semua guru boleh melihat tahun ajaran lama (hanya dibaca)
         let html = '';
         tas.forEach((t) => SEMESTERS.forEach((sm) => {
             const aktif = t.id === taAktifId && sm === semAktif;
@@ -6814,7 +6921,7 @@ function pnPresetKelas(aspect, level) {
         const pick = kelasList.find((k) => k.nama === namaKelasSebelumnya) || kelasList.find((k) => k.id === me.kelas_id) || kelasList[0];
         if (pick) { await loadKelasData(pick.id); } else { activeKelasId = null; db = emptyDb(); snapshot = {}; }
         populatePeriodeSelect(); populateKelasSelect(); updateBannerPeriode(); syncNilaiSemester();
-        applyConfigToUI(); renderAll(); hideDeniedButtons();
+        applyConfigToUI(); renderAll(); hideDeniedButtons(); buildMenuForRole();
     }
     async function changePeriode(v) {
         const [t, sm] = String(v).split('|');
@@ -7392,5 +7499,68 @@ function pnPresetKelas(aspect, level) {
     const mo = new MutationObserver(() => { clearTimeout(window.__hdb); window.__hdb = setTimeout(hideDeniedButtons, 80); });
     document.addEventListener('DOMContentLoaded', () => { const m = document.querySelector('#main-app main'); if (m) mo.observe(m, { childList: true, subtree: true }); });
     </script>
+<script>
+/* ===== HAFALAN AGAMA: menu orang tua + pusat cetak ===== */
+let haSemua = null, haSemuaKunci = '', haOrtu = null, haOrtuKunci = '', haCetakSiswa = '';
+const haMapelNama = (m) => { const a = String(m || '').replace('pabp_', ''); return 'Pendidikan Agama ' + a.charAt(0).toUpperCase() + a.slice(1); };
+function haTabel(recs) {
+    const c = 'border border-slate-300 p-2 align-top';
+    const rows = recs.slice().sort((a, b) => (String(a.mapel) + a.kategori + a.tgl).localeCompare(String(b.mapel) + b.kategori + b.tgl)).map((r) => {
+        const n = haNilai(r), skor = Object.entries(r.skor || {}).map((x) => `${pnEsc(x[0])}: ${pnEsc(x[1])}`).join('<br>');
+        return `<tr><td class="${c}"><b>${pnEsc(r.item)}</b><br>${pnEsc(r.kategori)}<br>${pnEsc(haMapelNama(r.mapel))}</td><td class="${c} text-center">${pnEsc(r.tgl || '-')}</td><td class="${c}">${skor}</td><td class="${c} text-center font-bold">${n === null ? '-' : n}</td><td class="${c}">${pnEsc(r.catatan || '-')}</td></tr>`;
+    }).join('');
+    return `<table class="w-full text-xs border-collapse"><thead><tr class="bg-slate-100">${['Hafalan', 'Tanggal', 'Skor (1-4)', 'Nilai', 'Catatan Guru'].map((h) => `<th class="${c}">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+/* ---- Pusat Cetak (dibaca langsung; tidak menyentuh mesin sinkronisasi) ---- */
+async function haCetakMuat(kunci, kelas, sem) {
+    try {
+        let semua = [];
+        for (let a = 0; ; a += 1000) {
+            const { data, error } = await sb.from('hafalan_agama').select('*').eq('kelas_id', kelas).eq('semester', sem).order('siswa_id').order('mapel').order('item').range(a, a + 999);
+            if (error) throw error;
+            semua = semua.concat(data || []);
+            if (!data || data.length < 1000) break;
+        }
+        if (kunci === haSemuaKunci) haSemua = semua;
+    } catch (e) { if (kunci === haSemuaKunci) haSemua = { gagal: String(e.message || e) }; }
+    if (kunci === haSemuaKunci && window.currentDocTypeCetak === 'hafalan-agama') renderCetak('hafalan-agama');
+}
+function haCetakIsi() {
+    const c = db.config || {}, kunci = activeKelasId + '|' + viewSem;
+    const judul = `<div class="text-center mb-4"><h3 class="font-bold text-sm uppercase">Catatan Hafalan Agama Peserta Didik</h3><p class="text-xs">Kelas: ${pnEsc(c.kelas)} | Semester: ${pnEsc(c.semester)} TA ${pnEsc(c.ta)}</p></div>`;
+    if (haSemua === null || haSemuaKunci !== kunci) { haSemua = null; haSemuaKunci = kunci; haCetakMuat(kunci, activeKelasId, viewSem); return judul + '<p class="text-xs text-center">Memuat catatan hafalan…</p>'; }
+    if (haSemua.gagal) return judul + `<p class="text-xs text-center text-rose-600">Catatan hafalan gagal dimuat: ${pnEsc(haSemua.gagal)}</p>`;
+    const pilih = `<div class="no-print mb-3"><select class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs" onchange="haCetakSiswa=this.value;renderCetak('hafalan-agama')"><option value="">Semua siswa</option>${db.siswa.map((s) => `<option value="${s.id}" ${String(s.id) === haCetakSiswa ? 'selected' : ''}>${pnEsc(s.nama)}</option>`).join('')}</select></div>`;
+    const isi = db.siswa.filter((s) => !haCetakSiswa || String(s.id) === haCetakSiswa).map((s) => {
+        const r = haSemua.filter((x) => Number(x.siswa_id) === Number(s.id));
+        return r.length ? `<p class="text-xs font-bold mt-4 mb-1">${pnEsc(s.nama)}</p>${haTabel(r)}` : '';
+    }).join('');
+    return pilih + judul + (isi || '<p class="text-xs text-center">Belum ada catatan hafalan yang dapat ditampilkan.</p>');
+}
+/* ---- Menu orang tua ---- */
+async function haOrtuMuat(kunci, id, nisn, sem) {
+    try {
+        const { data, error } = await sb.rpc('portal_hafalan', { p_siswa_id: id, p_nisn: nisn, p_semester: sem });
+        if (error || !data) throw error || new Error('kosong');
+        if (kunci === haOrtuKunci) haOrtu = data;
+    } catch (e) { if (kunci === haOrtuKunci) haOrtu = { gagal: true }; }
+    haOrtuTampil();
+}
+function haOrtuTampil() {
+    const el = document.getElementById('portal-hafagama'); if (!el) return;
+    el.classList.toggle('hidden', currentRole !== 'siswa');
+    if (currentRole !== 'siswa' || !portalCred || currentSiswaSessionId == null) return;
+    const sem = (db.config && db.config.semester) || 'Ganjil', kunci = currentSiswaSessionId + '|' + sem;
+    if (kunci !== haOrtuKunci) { haOrtuKunci = kunci; haOrtu = null; haOrtuMuat(kunci, currentSiswaSessionId, portalCred.nisn, sem); }
+    const isi = haOrtu === null ? '<p class="text-xs text-slate-500">Memuat catatan hafalan…</p>'
+        : haOrtu.gagal ? '<p class="text-xs text-slate-500">Catatan hafalan belum dapat dimuat. Coba muat ulang halaman.</p>'
+        : haOrtu.length ? `<div class="overflow-x-auto">${haTabel(haOrtu)}</div>` : '<p class="text-xs text-slate-500">Belum ada catatan hafalan semester ini.</p>';
+    el.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base"><i class="fa-solid fa-book-quran text-emerald-600 mr-2"></i>Catatan Hafalan Agama</h3>${isi}`;
+}
+{
+    const asli = renderPortalSemester;
+    renderPortalSemester = function (s) { asli(s); haOrtuTampil(); };
+}
+</script>
 </body>
 </html>
