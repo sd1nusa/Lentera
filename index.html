@@ -6246,7 +6246,7 @@ function pnPresetKelas(aspect, level) {
         } catch (e) { portalNilaiPesan = 'Nilai belum dapat dimuat. Periksa koneksi internet lalu coba lagi.'; }
         if (currentRole === 'siswa') renderPortalSiswa();
     }
-    function legerSiswaHtml(s) {   // leger SATU siswa: hanya nilai ananda; tanpa peringkat, tanpa jumlah/rata-rata kelas
+    function legerSiswaHtml(s) {   // leger SATU siswa: hanya nilai akhir ananda (sama dengan rapor) + jumlah & rata-rata ananda; tanpa peringkat/rata-rata kelas
         const rk = db.raporKelas || {}, th = 'p-2 border border-slate-200 bg-slate-100 text-slate-700 text-center', td = 'p-2 border border-slate-100';
         let no = 0, jum = 0, n = 0, rows = '';
         rpMapelList().forEach((x) => {
@@ -6254,11 +6254,10 @@ function pnPresetKelas(aspect, level) {
             const cv = cps.map((cp) => pnCpVal(r, cp)), rc = pnAvg(cv), uas = r ? pnNum(r.uas) : null, f = m ? pnFinal(m, s.id) : null;
             if (f !== null) { jum += Math.round(f); n++; }
             const nama = x[0] === 'seni' ? `${x[1]}<span class="block text-[10px] text-slate-500">${pnEsc(rk.seni || 'Seni Rupa')}</span>` : x[1];
-            const rinci = cv.some((v) => v !== null) ? cv.map((v, i) => v === null ? '' : `<span class="inline-block mr-2" title="${pnEsc(cps[i].cp)}">CP ${i + 1}: <b>${pnF(v)}</b></span>`).join('') : '–';
-            rows += `<tr><td class="${td} text-center">${no}</td><td class="${td} font-semibold text-slate-800">${nama}</td><td class="${td}">${rinci}</td><td class="${td} text-center">${pnF(rc)}</td><td class="${td} text-center">${pnF(uas)}</td><td class="${td} text-center font-extrabold text-indigo-800 bg-indigo-50">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f, m)[1]}</td></tr>`;
+            rows += `<tr><td class="${td} text-center">${no}</td><td class="${td} font-semibold text-slate-800">${nama}</td><td class="${td} text-center font-extrabold text-indigo-800 bg-indigo-50">${pnF(f)}</td><td class="${td} text-center">${f === null ? '–' : pnPred(f, m)[1]}</td></tr>`;
         });
-        const rata = n ? `<p class="text-xs text-slate-600 mt-2">Rata-rata nilai akhir ananda: <b>${(jum / n).toFixed(1).replace('.', ',')}</b> (dari ${n} mata pelajaran yang sudah bernilai)</p>` : '';
-        return `<div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead><tr><th class="${th}">No</th><th class="${th} text-left">Mata Pelajaran</th><th class="${th} text-left">Rincian Nilai CP</th><th class="${th}">Rerata CP</th><th class="${th}">UAS</th><th class="${th}">Nilai Akhir</th><th class="${th}">Predikat</th></tr></thead><tbody>${rows}</tbody></table></div>${rata}
+        const foot = n ? `<tfoot><tr class="bg-slate-50 font-bold"><td class="${td} text-right" colspan="2">Jumlah</td><td class="${td} text-center text-indigo-800">${jum}</td><td class="${td}"></td></tr><tr class="bg-slate-50 font-bold"><td class="${td} text-right" colspan="2">Rata-rata</td><td class="${td} text-center text-indigo-800">${(jum / n).toFixed(1).replace('.', ',')}</td><td class="${td}"></td></tr></tfoot>` : '';
+        return `<div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead><tr><th class="${th}">No</th><th class="${th} text-left">Mata Pelajaran</th><th class="${th}">Nilai Akhir</th><th class="${th}">Predikat</th></tr></thead><tbody>${rows}</tbody>${foot}</table></div>
             <p class="text-[10px] text-slate-400">Leger ini hanya memuat nilai ananda dan tidak memuat peringkat.</p>`;
     }
     function renderPortalSemester(s) {
