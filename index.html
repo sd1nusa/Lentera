@@ -7540,19 +7540,22 @@ function haCetakIsi() {
 async function haOrtuMuat(kunci, id, nisn, sem) {
     try {
         const { data, error } = await sb.rpc('portal_hafalan', { p_siswa_id: id, p_nisn: nisn, p_semester: sem });
-        if (error || !data) throw error || new Error('kosong');
+        if (error || !data) throw error || new Error('data kosong');
         if (kunci === haOrtuKunci) haOrtu = data;
-    } catch (e) { if (kunci === haOrtuKunci) haOrtu = { gagal: true }; }
+    } catch (e) { if (kunci === haOrtuKunci) haOrtu = { gagal: String((e && e.message) || e) }; }
     haOrtuTampil();
 }
 function haOrtuTampil() {
     const el = document.getElementById('portal-hafagama'); if (!el) return;
-    el.classList.toggle('hidden', currentRole !== 'siswa');
-    if (currentRole !== 'siswa' || !portalCred || currentSiswaSessionId == null) return;
+    const bisa = currentRole === 'siswa' && !!portalCred && currentSiswaSessionId != null;
+    el.classList.toggle('hidden', !bisa);
+    if (!bisa) return;
     const sem = (db.config && db.config.semester) || 'Ganjil', kunci = currentSiswaSessionId + '|' + sem;
     if (kunci !== haOrtuKunci) { haOrtuKunci = kunci; haOrtu = null; haOrtuMuat(kunci, currentSiswaSessionId, portalCred.nisn, sem); }
     const isi = haOrtu === null ? '<p class="text-xs text-slate-500">Memuat catatan hafalan…</p>'
-        : haOrtu.gagal ? '<p class="text-xs text-slate-500">Catatan hafalan belum dapat dimuat. Coba muat ulang halaman.</p>'
+        : haOrtu.gagal ? (/portal_hafalan|schema cache|could not find|does not exist/i.test(haOrtu.gagal)
+            ? '<p class="text-xs text-slate-500">Fitur ini belum diaktifkan oleh sekolah (admin perlu menjalankan update_v16_hafalan_ortu_cetak.sql).</p>'
+            : `<p class="text-xs text-slate-500">Catatan hafalan belum dapat dimuat (${pnEsc(haOrtu.gagal)}). Coba muat ulang halaman.</p>`)
         : haOrtu.length ? `<div class="overflow-x-auto">${haTabel(haOrtu)}</div>` : '<p class="text-xs text-slate-500">Belum ada catatan hafalan semester ini.</p>';
     el.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base"><i class="fa-solid fa-book-quran text-emerald-600 mr-2"></i>Catatan Hafalan Agama</h3>${isi}`;
 }
