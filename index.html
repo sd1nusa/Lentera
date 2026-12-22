@@ -7545,23 +7545,35 @@ async function haOrtuMuat(kunci, id, nisn, sem) {
     } catch (e) { if (kunci === haOrtuKunci) haOrtu = { gagal: String((e && e.message) || e) }; }
     haOrtuTampil();
 }
-function haOrtuTampil() {
+async function haGuruMuat(kunci, sid, sem, s) {   // wali kelas/admin/kepsek: dibaca langsung (izin baca dari update_v16)
+    try {
+        const { data, error } = await sb.from('hafalan_agama').select('mapel,kategori,item,tgl,skor,catatan').eq('siswa_id', sid).eq('semester', sem);
+        if (error) throw error;
+        if (kunci === haOrtuKunci) haOrtu = data || [];
+    } catch (e) { if (kunci === haOrtuKunci) haOrtu = { gagal: String((e && e.message) || e) }; }
+    haOrtuTampil(s);
+}
+function haOrtuTampil(s) {
     const el = document.getElementById('portal-hafagama'); if (!el) return;
-    const bisa = currentRole === 'siswa' && !!portalCred && currentSiswaSessionId != null;
+    const ortu = currentRole === 'siswa';
+    const bisa = ortu ? (!!portalCred && currentSiswaSessionId != null) : (!!s && !!s.id && !!sb);
     el.classList.toggle('hidden', !bisa);
     if (!bisa) return;
-    const sem = (db.config && db.config.semester) || 'Ganjil', kunci = currentSiswaSessionId + '|' + sem;
-    if (kunci !== haOrtuKunci) { haOrtuKunci = kunci; haOrtu = null; haOrtuMuat(kunci, currentSiswaSessionId, portalCred.nisn, sem); }
+    const sem = ortu ? ((db.config && db.config.semester) || 'Ganjil') : viewSem, sid = ortu ? currentSiswaSessionId : s.id, kunci = (ortu ? 'o|' : 'g|') + sid + '|' + sem;
+    if (kunci !== haOrtuKunci) {
+        haOrtuKunci = kunci; haOrtu = null;
+        if (ortu) haOrtuMuat(kunci, sid, portalCred.nisn, sem); else haGuruMuat(kunci, sid, sem, s);
+    }
     const isi = haOrtu === null ? '<p class="text-xs text-slate-500">Memuat catatan hafalan…</p>'
         : haOrtu.gagal ? (/portal_hafalan|schema cache|could not find|does not exist/i.test(haOrtu.gagal)
             ? '<p class="text-xs text-slate-500">Fitur ini belum diaktifkan oleh sekolah (admin perlu menjalankan update_v16_hafalan_ortu_cetak.sql).</p>'
             : `<p class="text-xs text-slate-500">Catatan hafalan belum dapat dimuat (${pnEsc(haOrtu.gagal)}). Coba muat ulang halaman.</p>`)
         : haOrtu.length ? `<div class="overflow-x-auto">${haTabel(haOrtu)}</div>` : '<p class="text-xs text-slate-500">Belum ada catatan hafalan semester ini.</p>';
-    el.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base"><i class="fa-solid fa-book-quran text-emerald-600 mr-2"></i>Catatan Hafalan Agama</h3>${isi}`;
+    el.innerHTML = `<h3 class="font-bold text-slate-800 text-sm sm:text-base"><i class="fa-solid fa-book-quran text-emerald-600 mr-2"></i>Catatan Hafalan Agama</h3><p class="text-[11px] text-slate-500 -mt-1">Semester ${pnEsc(sem)}</p>${isi}`;
 }
 {
     const asli = renderPortalSemester;
-    renderPortalSemester = function (s) { asli(s); haOrtuTampil(); };
+    renderPortalSemester = function (s) { asli(s); haOrtuTampil(s); };
 }
 </script>
 </body>
