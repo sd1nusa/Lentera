@@ -371,6 +371,19 @@
                         </nav>
                     </div>
                     <div class="nav-group">
+                        <p class="nav-group-title text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-3">Master Data</p>
+                        <nav class="space-y-1">
+                            <button onclick="switchTab('md-cptp')" id="nav-md-cptp" data-roles="admin,kepsek,guru_kelas,guru_mapel" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">
+                                <i class="fa-solid fa-bullseye w-5"></i>
+                                <span>CP &amp; TP</span>
+                            </button>
+                            <button onclick="switchTab('md-materi')" id="nav-md-materi" data-roles="admin,kepsek,guru_kelas,guru_mapel" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">
+                                <i class="fa-solid fa-book-open w-5"></i>
+                                <span>Materi Ajar</span>
+                            </button>
+                        </nav>
+                    </div>
+                    <div class="nav-group">
                         <p class="nav-group-title text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-3">Pengaturan</p>
                         <nav class="space-y-1">
                             <button onclick="switchTab('pengaturan')" id="nav-pengaturan" data-roles="admin,kepsek,guru_kelas,guru_mapel" class="nav-item w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
@@ -1224,6 +1237,8 @@
                     </div>
                 </section>
 
+                <section id="tab-md-cptp" class="tab-content hidden space-y-4"></section>
+                <section id="tab-md-materi" class="tab-content hidden space-y-4"></section>
             </main>
         </div>
     </div>
@@ -2140,6 +2155,7 @@
             if (tabId === 'raporisi') riRender();
             if (tabId === 'hafagama') haRender();
             if (tabId === 'cptp') pnRenderCp();
+            if (tabId.indexOf('md-') === 0) mdRender();
         }
 
         function renderAll() {
@@ -7575,6 +7591,123 @@ function haOrtuTampil(s) {
     const asli = renderPortalSemester;
     renderPortalSemester = function (s) { asli(s); haOrtuTampil(s); };
 }
+</script>
+<script>
+/* ===== MASTER DATA: unggah Word CP, TP & Materi Ajar ===== */
+let mdUp = null;
+const mdRapi = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+const mdKunci = (s) => mdRapi(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const mdBoleh = () => pnTersedia && !pnKepsek() && roleCanWrite('nilai');
+function mdKodeMapel(j) {
+    const s = j.toLowerCase();
+    if (/agama/.test(s)) { const a = AGAMA.find((x) => s.includes(x.toLowerCase())); return a ? 'pabp_' + a.toLowerCase() : null; }
+    const r = [['pancasila','pancasila'],['bahasa indonesia','bind'],['matematika','mtk'],['ipas','ipas'],['inggris','bing'],['pjok','pjok'],['seni','seni'],['koding','koding']].find((x) => s.includes(x[0]));
+    return r ? r[1] : null;
+}
+/* xml = isi word/document.xml. Format: judul "Mapel – Fase X" lalu tabel 3 kolom (CP | TP | Materi) */
+function mdBaca(xml) {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const anak = (el, n) => Array.from(el.children).filter((c) => c.localName === n);
+    const teks = (el) => mdRapi(Array.from(el.getElementsByTagName('w:p')).map((p) => Array.from(p.getElementsByTagName('w:t')).map((t) => t.textContent).join('')).join(' '));
+    const out = []; let judul = '';
+    Array.from(doc.getElementsByTagName('w:body')[0].children).forEach((el) => {
+        if (el.localName === 'p') { const t = mdRapi(Array.from(el.getElementsByTagName('w:t')).map((x) => x.textContent).join('')); if (t) judul = t; return; }
+        if (el.localName !== 'tbl') return;
+        const m = { judul: judul, kode: mdKodeMapel(judul), cps: [] }; let cp = null, materi = '';
+        anak(el, 'tr').forEach((tr) => {
+            const c = anak(tr, 'tc'); if (c.length < 3) return;   // baris "Elemen ..." digabung 3 kolom
+            const a = teks(c[0]), b = teks(c[1]);
+            if (/capaian pembelajaran/i.test(a) && /tujuan/i.test(b)) return;
+            const vm = c[2].getElementsByTagName('w:vMerge')[0], lanjut = vm && vm.getAttribute('w:val') !== 'restart';
+            if (!lanjut) materi = teks(c[2]);
+            if (a) { cp = { cp: a, tps: [] }; m.cps.push(cp); }
+            if (!b || !cp) return;
+            const k = b.match(/\(\s*Kelas\s*(\d+)\s*\)\s*\.?$/i);
+            cp.tps.push({ t: b.replace(/^TP\s*\d+\s*[.:)]\s*/i, '').replace(/\s*\(\s*Kelas\s*\d+\s*\)\s*\.?$/i, ''), materi: materi, kelas: k ? Number(k[1]) : null });
+        });
+        if (m.cps.length) out.push(m);
+    });
+    return out;
+}
+const mdTk = () => rpTingkat((db.config || {}).kelas);
+const mdGagal = (e) => /bank_cptp/.test(e.message || '') && /not find|does not exist|schema cache/i.test(e.message) ? 'Tabel bank belum ada. Jalankan update_v18_bank_cptp.sql di Supabase.' : (e.message || String(e));
+let mdBank = [], mdSeq = 0;
+async function mdPilihFile(input) {
+    const f = input.files[0]; input.value = ''; if (!f) return;
+    if (!mdBoleh()) return alert('Akun atau periode ini hanya bisa melihat data.');
+    try {
+        if (!window.JSZip) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat pembaca file. Periksa internet.')); document.head.appendChild(s); });
+        const x = (await JSZip.loadAsync(f)).file('word/document.xml'); if (!x) throw new Error('Bukan file Word (.docx).');
+        const L = pnLock();
+        mdUp = mdBaca(await x.async('string')).filter((m) => m.kode && (L === null || m.kode === L));
+        if (!mdUp.length) return alert('Tidak ada tabel CP/TP yang cocok dengan mapel Anda.');
+        const ganda = (k) => mdUp.filter((m) => m.kode === k).length > 1;
+        mdOpen('modal-md', `<h3 class="font-bold text-slate-800">Simpan ke bank CP/TP</h3><p class="text-xs text-slate-600">Ini belum masuk ke penilaian. Guru memilih sendiri TP yang dipakai.</p>
+            ${mdUp.map((m, i) => `<label class="flex gap-2 text-sm"><input type="checkbox" class="md-cek" value="${i}" ${ganda(m.kode) ? '' : 'checked'}><span>${pnEsc(m.judul)}</span></label>`).join('')}
+            <p class="text-[11px] text-amber-700">Seni: centang hanya cabang yang diajarkan.</p>` + mdBtns('modal-md', 'mdSimpan()', 'Simpan'));
+    } catch (err) { alert('Gagal membaca file: ' + (err.message || err)); }
+}
+async function mdSimpan() {
+    if (!mdBoleh()) return;
+    const pilih = Array.from(document.querySelectorAll('.md-cek:checked')).map((e) => mdUp[Number(e.value)]);
+    if (!pilih.length) return alert('Centang minimal satu mapel.');
+    try {
+        const lama = await sb.from('bank_cptp').select('*').in('mapel', pilih.map((m) => m.kode)); if (lama.error) throw lama.error;
+        const peta = {}; lama.data.forEach((r) => { peta[r.grup + '|' + r.mapel + '|' + r.kunci] = r; });
+        const ubah = {};
+        pilih.forEach((m) => m.cps.forEach((c) => c.tps.forEach((t) => {
+            const tk = t.kelas || mdTk(); if (!tk) return;
+            const grup = 'T' + tk, kunci = mdKunci(c.cp), key = grup + '|' + m.kode + '|' + kunci;
+            const r = ubah[key] = ubah[key] || { grup: grup, mapel: m.kode, kunci: kunci, cp: c.cp, tps: ((peta[key] || {}).tps || []).slice() };
+            const i = r.tps.findIndex((x) => mdKunci(x.t) === mdKunci(t.t)), baru = { t: t.t, materi: t.materi };
+            if (i < 0) r.tps.push(baru); else r.tps[i] = baru;
+        })));
+        const res = await sb.from('bank_cptp').upsert(Object.values(ubah), { onConflict: 'grup,mapel,kunci' }); if (res.error) throw res.error;
+        mdClose('modal-md'); alert('Tersimpan di bank CP/TP.'); mdRender();
+    } catch (err) { alert('Gagal menyimpan: ' + mdGagal(err)); }
+}
+const mdDipakai = (mapel, t) => pnCps(mapel).some((c) => c.tps.some((x) => mdKunci(x.t) === mdKunci(t)));
+function mdPakai(mapel) {
+    if (!mdBoleh()) return alert('Akun atau periode ini hanya bisa melihat data.');
+    const cek = Array.from(document.querySelectorAll(`.md-tp[data-m="${mapel}"]:checked`));
+    if (!cek.length) return alert('Centang dulu TP yang mau dipakai.');
+    db.cptp = db.cptp || [];
+    cek.forEach((el) => {
+        const r = mdBank[Number(el.dataset.r)], t = r.tps[Number(el.dataset.i)]; if (mdDipakai(mapel, t.t)) return;
+        let c = pnCps(mapel).find((x) => mdKunci(x.cp) === r.kunci);
+        if (!c) { c = { id: pnId(), mapel: mapel, cp: r.cp, tps: [], urut: 0 }; db.cptp.push(c); }
+        c.tps.push({ id: pnId(), t: t.t, materi: t.materi });
+    });
+    syncToCloud(); mdRender(); alert(cek.length + ' TP dimasukkan ke menu CP & TP.');
+}
+async function mdHapusBank(mapel) {
+    if (!mdBoleh() || !confirm('Hapus mapel ini dari bank tingkat ' + mdTk() + '? CP & TP yang sudah dipakai tidak ikut terhapus.')) return;
+    const r = await sb.from('bank_cptp').delete().eq('grup', 'T' + mdTk()).eq('mapel', mapel);
+    if (r.error) return alert('Gagal menghapus: ' + r.error.message);
+    mdRender();
+}
+async function mdRender() {
+    if (activeTab !== 'md-cptp' && activeTab !== 'md-materi') return;
+    const materi = activeTab === 'md-materi', box = document.getElementById('tab-' + activeTab), tk = mdTk(), seq = ++mdSeq, L = pnLock();
+    const kepala = `<div class="bg-white p-5 rounded-3xl border border-slate-200 space-y-2"><h2 class="text-lg font-bold text-slate-800">Bank ${materi ? 'Materi Ajar' : 'CP & TP'}</h2>
+        <p class="text-xs text-slate-500">${tk ? 'Tingkat ' + tk : 'Pilih kelas yang bertingkat 1–6'}, dipakai ke Semester ${pnEsc(viewSem)}.</p>
+        ${mdBoleh() ? '<label class="inline-block cursor-pointer bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Unggah file Word (.docx)<input type="file" accept=".docx" class="hidden" onchange="mdPilihFile(this)"></label>' : ''}</div>`;
+    box.innerHTML = kepala + '<p class="text-sm text-center p-6">Memuat…</p>';
+    const res = tk ? await sb.from('bank_cptp').select('*').eq('grup', 'T' + tk).order('id') : { data: [] };
+    if (seq !== mdSeq) return;
+    if (res.error) { box.innerHTML = kepala + `<p class="text-sm text-amber-700 p-4">${pnEsc(mdGagal(res.error))}</p>`; return; }
+    mdBank = res.data;
+    const isi = PN_MAPEL.filter((x) => pnAllowed(x[0]) && (L === null || x[0] === L)).map((x) => {
+        const rows = mdBank.map((r, i) => [r, i]).filter((p) => p[0].mapel === x[0]); if (!rows.length) return '';
+        const badan = rows.map(([r, i]) => materi
+            ? r.tps.map((t) => `<p><b>${pnEsc(t.materi || '-')}</b> — ${pnEsc(t.t)}</p>`).join('')
+            : `<div><p class="font-bold">${pnEsc(r.cp)}</p>${r.tps.map((t, j) => mdDipakai(x[0], t.t) ? `<p class="text-emerald-700">✓ ${pnEsc(t.t)} (sudah dipakai)</p>` : `<label class="flex gap-2"><input type="checkbox" class="md-tp" data-m="${x[0]}" data-r="${i}" data-i="${j}" ${mdBoleh() ? '' : 'disabled'}><span>${pnEsc(t.t)}</span></label>`).join('')}</div>`).join('');
+        const tombol = !materi && mdBoleh() ? `<div class="flex gap-3"><button onclick="mdPakai('${x[0]}')" class="bg-indigo-900 text-white font-semibold px-4 py-2 rounded-xl">Pakai TP terpilih</button><button onclick="mdHapusBank('${x[0]}')" class="text-rose-600">Hapus dari bank</button></div>` : '';
+        return `<details class="bg-white rounded-2xl border border-slate-200 p-4"><summary class="font-bold text-sm cursor-pointer">${pnEsc(x[1])}</summary><div class="text-xs space-y-3 mt-3">${badan}${tombol}</div></details>`;
+    }).join('');
+    box.innerHTML = kepala + (isi || '<p class="text-sm text-slate-500 text-center p-6">Bank masih kosong.</p>');
+}
+{ const asli = renderAll; renderAll = function () { const r = asli.apply(this, arguments); mdRender(); return r; }; }
 </script>
 </body>
 </html>
