@@ -1576,7 +1576,7 @@
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-600 mb-1">Materi Pembelajaran</label>
-                        <input type="text" id="agenda-materi" list="agenda-materi-list" oninput="agendaMateriDipilih()" onchange="agendaMateriDipilih()" placeholder="Sistem Pernapasan pada Manusia" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"><datalist id="agenda-materi-list"></datalist>
+                        <input type="text" id="agenda-materi" oninput="agendaMateriDipilih()" onchange="agendaMateriDipilih()" placeholder="Sistem Pernapasan pada Manusia" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"><datalist id="agenda-materi-list"></datalist>
                     </div>
                 </div>
                 <div>
@@ -5400,19 +5400,29 @@ function agendaIsiMapel(cur) {
     el.innerHTML = '<option value="">— pilih mata pelajaran —</option>' + opsi.map((o) => `<option value="${pnEsc(o)}">${pnEsc(o)}</option>`).join('');
 }
 const agendaMapelKey = () => { const lab = (document.getElementById('agenda-mapel') || {}).value, m = PN_MAPEL.find((x) => x[1] === lab); return m ? m[0] : null; };
-function agendaMapelDipilih() {
-    const key = agendaMapelKey(), dl = document.getElementById('agenda-materi-list'), mt = document.getElementById('agenda-materi'); if (!dl) return;
-    const opsi = [], seen = new Set();
-    if (key) pnCps(key).forEach((cp) => (cp.tps || []).forEach((tp) => { const m = String(tp.materi || '').trim(); if (m && !seen.has(m)) { seen.add(m); opsi.push(m); } }));
-    dl.innerHTML = opsi.map((m) => `<option value="${pnEsc(m)}"></option>`).join('');
-    if (mt) mt.placeholder = opsi.length ? 'Pilih dari daftar materi atau ketik sendiri' : 'Sistem Pernapasan pada Manusia';
+let agendaTps = [];
+const agendaBesar = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function agendaMapelDipilih(ganti) {
+    const key = agendaMapelKey(), tj = document.getElementById('agenda-tujuan'), mt = document.getElementById('agenda-materi'); if (!tj || !mt) return;
+    let box = document.getElementById('agenda-tp-box');
+    if (!box) { box = document.createElement('div'); box.id = 'agenda-tp-box'; box.className = 'mb-3'; tj.parentElement.parentElement.insertBefore(box, tj.parentElement); }
+    if (ganti !== false && tj.dataset.auto === '1') { tj.value = ''; mt.value = ''; tj.dataset.auto = ''; }
+    agendaTps = [];
+    if (key) pnCps(key).forEach((cp) => (cp.tps || []).forEach((tp) => { if (String(tp.t || '').trim()) agendaTps.push(tp); }));
+    const lama = '; ' + tj.value.toLowerCase() + '; ';
+    box.innerHTML = !key ? '' : '<p class="text-xs font-semibold text-slate-600 mb-1">Pilih TP (boleh lebih dari satu)</p>' + (agendaTps.length
+        ? '<div class="max-h-48 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-2">' + agendaTps.map((tp, i) => `<label class="flex gap-2 items-start text-xs cursor-pointer"><input type="checkbox" class="agenda-tp mt-0.5" value="${i}" onchange="agendaTpDipilih()" ${lama.includes('; ' + tp.t.trim().toLowerCase() + '; ') ? 'checked' : ''}><span>${pnEsc(tp.t)}</span></label>`).join('') + '</div>'
+        : '<p class="text-xs text-amber-700">Belum ada TP untuk mapel ini. Isi manual, atau tambahkan lewat menu CP &amp; TP / Master Data.</p>');
+    mt.placeholder = agendaTps.length ? 'Terisi otomatis dari TP' : 'Ketik materi';
 }
-function agendaMateriDipilih() {
-    const key = agendaMapelKey(), v = String((document.getElementById('agenda-materi') || {}).value || '').trim(), tj = document.getElementById('agenda-tujuan');
-    if (!key || !v || !tj) return;
-    const tps = []; pnCps(key).forEach((cp) => (cp.tps || []).forEach((tp) => { if (String(tp.materi || '').trim() === v && String(tp.t || '').trim()) tps.push(tp.t.trim()); }));
-    if (tps.length && (!tj.value.trim() || tj.dataset.auto === '1')) { tj.value = tps.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join('; '); tj.dataset.auto = '1'; }   // tujuan terisi otomatis dari TP terkait
+function agendaTpDipilih() {
+    const pilih = Array.from(document.querySelectorAll('.agenda-tp:checked')).map((e) => agendaTps[Number(e.value)]);
+    const tj = document.getElementById('agenda-tujuan'), mt = document.getElementById('agenda-materi');
+    tj.value = pilih.map((t) => agendaBesar(t.t.trim())).join('; ');
+    mt.value = Array.from(new Set(pilih.map((t) => String(t.materi || '').trim()).filter(Boolean))).join('; ');
+    tj.dataset.auto = '1';
 }
+function agendaMateriDipilih() {}
 {
     const asli = openModalAgenda;
     openModalAgenda = function (id) {
@@ -5421,7 +5431,7 @@ function agendaMateriDipilih() {
         const sel = document.getElementById('agenda-mapel'), tj = document.getElementById('agenda-tujuan');
         if (sel && a) sel.value = a.mapel || ''; else if (sel && L) sel.value = pnMapelNama(L);
         if (tj) tj.dataset.auto = '';
-        agendaMapelDipilih();
+        agendaMapelDipilih(false);
     };
 }
 
