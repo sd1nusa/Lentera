@@ -2809,9 +2809,12 @@
             container.innerHTML = '';
             
             const khusus = (typeof pnPresetKelas === 'function') ? pnPresetKelas(aspect, level) : null;   // literasi & numerasi menyesuaikan tingkat kelas
-            const list = khusus || ((perkembanganPresets[aspect] && perkembanganPresets[aspect][level]) ? perkembanganPresets[aspect][level] : []);
+            const dariMenu = lnPilihanCatatan(aspect, level);
+            const list = dariMenu ? dariMenu.list : khusus || ((perkembanganPresets[aspect] && perkembanganPresets[aspect][level]) ? perkembanganPresets[aspect][level] : []);
             const lab = [...container.parentElement.children].find((el) => /^Pilihan Cepat/.test(el.textContent.trim()));
             if (lab) { const t = rpTingkat((db.config || {}).kelas); lab.textContent = 'Pilihan Cepat Deskripsi (Berdasarkan Level' + (khusus && t ? ' • Kelas ' + t + ' / Fase ' + (t <= 2 ? 'A' : t <= 4 ? 'B' : 'C') : '') + '):'; }
+            if (lab && dariMenu) lab.textContent = 'Pilihan Cepat (' + dariMenu.sumber + '):';
+            if (dariMenu && !list.length) container.innerHTML = '<p class="text-[11px] text-slate-500">Tidak ada kemampuan pada level ini di asesmen murid. Pilih level lain atau ketik manual.</p>';
             list.forEach(text => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -7718,6 +7721,38 @@ async function mdRender() {
     box.innerHTML = kepala + (isi || '<p class="text-sm text-slate-500 text-center p-6">Bank masih kosong.</p>');
 }
 { const asli = renderAll; renderAll = function () { const r = asli.apply(this, arguments); mdRender(); return r; }; }
+</script>
+<script>
+/* Pilihan cepat catatan perkembangan mengikuti menu Literasi & Numerasi */
+function lnPilihanCatatan(aspect, level) {
+    const dom = aspect === 'literasi' ? 'L' : aspect === 'numerasi' ? 'N' : null; if (!dom) return null;
+    const sid = Number((document.getElementById('perkembangan-siswa-id') || {}).value);
+    const sem = (document.getElementById('perkembangan-semester') || {}).value || viewSem;
+    const rec = (db.ln || {})[sid] || {}, nilai = {}; let akhir = '';
+    Object.keys(rec).filter((p) => lnSemester(p) === sem).sort((a, b) => (a === 'AWAL' ? -1 : b === 'AWAL' ? 1 : a.localeCompare(b))).forEach((p) => {
+        Object.keys(rec[p].d || {}).forEach((k) => { if (k.charAt(0) === dom && rec[p].d[k]) { nilai[k] = rec[p].d[k]; akhir = p; } });
+    });
+    const awalan = { Mahir: 'Sudah mampu ', Berkembang: 'Mulai mampu ', PerluBimbingan: 'Masih perlu bimbingan dalam ' }[level];
+    const kalimat = (k) => { const t = lnTeksKomp(k); return awalan + t.charAt(0).toLowerCase() + t.slice(1) + '.'; };
+    if (akhir) {
+        const cocok = (v) => (level === 'Mahir' ? v >= 3 : level === 'Berkembang' ? v === 2 : v === 1);
+        return { sumber: 'dari asesmen murid s.d. ' + lnLabelPeriode(akhir), list: Object.keys(nilai).sort().filter((k) => cocok(nilai[k])).map(kalimat) };
+    }
+    const t = kelasTingkat();
+    return { sumber: 'belum ada asesmen, daftar kemampuan Kelas ' + t, list: lnKomp(dom, t).map((k) => kalimat(k[0])) };
+}
+['perkembangan-siswa-id', 'perkembangan-semester'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => ['literasi', 'numerasi'].forEach((a) => loadPresetPerkembanganForAspect(a, document.getElementById('perkembangan-level-' + a).value)));
+});
+{
+    const asli = openModalPerkembangan;
+    openModalPerkembangan = function (id) {
+        const r = asli.apply(this, arguments);
+        ['literasi', 'numerasi'].forEach((a) => loadPresetPerkembanganForAspect(a, document.getElementById('perkembangan-level-' + a).value));
+        return r;
+    };
+}
 </script>
 </body>
 </html>
